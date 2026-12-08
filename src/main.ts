@@ -55,6 +55,10 @@ if (!rawContext) {
 const context: CanvasRenderingContext2D = rawContext;
 
 document.body.appendChild(canvas);
+const debugMode = new URLSearchParams(window.location.search).has('debug');
+let fpsWindowStartedAt = 0;
+let fpsWindowFrames = 0;
+let displayedFps = 0;
 
 const rootStyle = document.documentElement.style;
 rootStyle.setProperty('--cinder-void', NEON.void);
@@ -97,7 +101,7 @@ const state = {
   upgradeSelection: 0,
 };
 
-if (new URLSearchParams(window.location.search).has('debug')) {
+if (debugMode) {
   (
     window as typeof window & {
       __cinderDebug?: {
@@ -368,27 +372,49 @@ function drawPlayer() {
   const p = world.state.player;
   context.save();
   context.translate(p.x, p.y);
+  const aimAngle = Math.atan2(p.aimY, p.aimX);
+  context.rotate(aimAngle);
 
-  context.shadowColor = withAlpha(NEON.cyan, 0.95);
-  context.shadowBlur = 14;
-  context.fillStyle = NEON.purpleBright;
+  // A compact arrowhead silhouette makes facing direction legible at a glance.
+  // The rear fins and cockpit keep the player distinct from circular pickups.
+  context.shadowColor = withAlpha(NEON.cyan, 0.9);
+  context.shadowBlur = 16;
+  context.fillStyle = withAlpha(NEON.cyan, 0.22);
   context.beginPath();
-  context.arc(0, 0, p.radius, 0, Math.PI * 2);
+  context.moveTo(p.radius + 10, 0);
+  context.lineTo(-p.radius - 5, -p.radius * 0.82);
+  context.lineTo(-p.radius * 0.5, 0);
+  context.lineTo(-p.radius - 5, p.radius * 0.82);
+  context.closePath();
   context.fill();
-  context.shadowBlur = 0;
 
+  context.shadowBlur = 0;
+  context.fillStyle = NEON.purpleBright;
   context.strokeStyle = NEON.cyanBright;
   context.lineWidth = 2;
   context.beginPath();
-  context.arc(0, 0, p.radius, 0, Math.PI * 2);
+  context.moveTo(p.radius + 8, 0);
+  context.lineTo(-p.radius - 4, -p.radius * 0.7);
+  context.lineTo(-p.radius * 1.8, 0);
+  context.lineTo(-p.radius - 4, p.radius * 0.7);
+  context.closePath();
+  context.fill();
   context.stroke();
 
-  context.strokeStyle = withAlpha(NEON.cyan, 0.86);
-  context.lineWidth = 1.5;
+  context.fillStyle = NEON.white;
   context.beginPath();
-  context.moveTo(0, 0);
-  context.lineTo(p.aimX * 28, p.aimY * 28);
+  context.ellipse(p.radius * 0.15, 0, p.radius * 0.38, p.radius * 0.24, 0, 0, Math.PI * 2);
+  context.fill();
+
+  const thrust = 0.72 + Math.sin(world.state.tick * 0.55) * 0.22;
+  context.globalAlpha = thrust;
+  context.strokeStyle = NEON.amberBright;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-p.radius * 1.65, 0);
+  context.lineTo(-p.radius * (2.2 + thrust * 0.65), 0);
   context.stroke();
+  context.globalAlpha = 1;
 
   if (p.surgeTimer > 0) {
     context.globalAlpha = Math.min(1, p.surgeTimer / 140);
@@ -426,11 +452,26 @@ function drawProjectiles() {
       continue;
     }
 
-    context.fillStyle =
-      projectile.owner === 'player' ? PROJECTILE_COLORS.player : PROJECTILE_COLORS.enemy;
+    const color = projectile.owner === 'player' ? PROJECTILE_COLORS.player : PROJECTILE_COLORS.enemy;
+    const speed = Math.hypot(projectile.vx, projectile.vy) || 1;
+    const trailLength = projectile.owner === 'player' ? 13 : 8;
+    context.save();
+    context.strokeStyle = withAlpha(color, projectile.owner === 'player' ? 0.55 : 0.38);
+    context.lineWidth = Math.max(1, projectile.radius * 0.8);
+    context.beginPath();
+    context.moveTo(projectile.x, projectile.y);
+    context.lineTo(
+      projectile.x - (projectile.vx / speed) * trailLength,
+      projectile.y - (projectile.vy / speed) * trailLength,
+    );
+    context.stroke();
+    context.shadowColor = color;
+    context.shadowBlur = projectile.owner === 'player' ? 9 : 5;
+    context.fillStyle = color;
     context.beginPath();
     context.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
     context.fill();
+    context.restore();
   }
 }
 
@@ -797,40 +838,166 @@ function drawBoss() {
   const boss = world.state.boss;
   if (!boss || !boss.active) return;
 
+  const tick = world.state.tick;
+  const pattern = boss.patternId;
+  const phasePulse = 0.5 + Math.sin(tick * (boss.patternPhase === 'active' ? 0.22 : 0.1)) * 0.5;
+  const phaseColor = boss.patternPhase === 'vulnerable' ? NEON.green : NEON.purpleBright;
+  const telegraphProgress = Math.max(0, Math.min(1, 1 - boss.phaseRemainingMs / 950));
+
   context.save();
   context.translate(boss.x, boss.y);
 
   if (boss.patternPhase === 'telegraph') {
-    const progress = Math.max(0, Math.min(1, 1 - boss.phaseRemainingMs / 950));
-    context.globalAlpha = 0.25 + progress * 0.55;
-    context.strokeStyle = NEON.amber;
-    context.lineWidth = 2 + progress * 4;
-    context.setLineDash([8, 6]);
+    const pulse = 0.45 + phasePulse * 0.45;
+    context.globalAlpha = pulse;
+    context.strokeStyle = pattern === 'arena_slam' ? NEON.red : NEON.amberBright;
+    context.lineWidth = 2 + telegraphProgress * 3;
+    context.setLineDash(pattern === 'aimed_volley' ? [4, 5] : [9, 6]);
     context.beginPath();
-    context.arc(0, 0, boss.radius + 42, 0, Math.PI * 2);
+    const tellRadius = boss.radius + 26 + telegraphProgress * 24;
+    context.arc(0, 0, tellRadius, -tick * 0.02, Math.PI * 1.72 - tick * 0.02);
     context.stroke();
     context.setLineDash([]);
+
+    // Attack-specific tell shapes make the upcoming pattern recognizable.
+    context.globalAlpha = 0.18 + telegraphProgress * 0.25;
+    context.lineWidth = 2;
+    if (pattern === 'sweep_fan') {
+      context.beginPath();
+      context.moveTo(0, 0);
+      context.arc(0, 0, boss.radius + 150, -Math.PI * 0.65, -Math.PI * 0.12);
+      context.closePath();
+      context.fillStyle = NEON.amber;
+      context.fill();
+      context.stroke();
+    } else if (pattern === 'ring_burst' || pattern === 'arena_slam') {
+      for (let ring = 1; ring <= 3; ring += 1) {
+        context.beginPath();
+        context.arc(0, 0, boss.radius + ring * 28 + (tick % 18), 0, Math.PI * 2);
+        context.stroke();
+      }
+    } else if (pattern === 'spiral_arm') {
+      context.beginPath();
+      for (let point = 0; point <= 48; point += 1) {
+        const angle = point * 0.16 - tick * 0.045;
+        const radius = 12 + point * 2.2;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        if (point === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.stroke();
+    } else if (pattern === 'aimed_volley') {
+      const aimAngle = Math.atan2(world.state.player.y - boss.y, world.state.player.x - boss.x);
+      context.beginPath();
+      context.moveTo(0, 0);
+      context.lineTo(Math.cos(aimAngle) * 230, Math.sin(aimAngle) * 230);
+      context.stroke();
+    }
     context.globalAlpha = 1;
+  }
+
+  // Rotating segmented halo and four hard points give the Warden a strong
+  // silhouette even when its core is partly hidden by projectiles.
+  context.save();
+  context.rotate(tick * (pattern === 'spiral_arm' ? 0.025 : 0.009));
+  context.globalAlpha = boss.patternPhase === 'vulnerable' ? 0.78 : 0.42;
+  context.strokeStyle = phaseColor;
+  context.lineWidth = 3;
+  for (let segment = 0; segment < 4; segment += 1) {
+    const start = segment * Math.PI / 2 + 0.12;
+    context.beginPath();
+    context.arc(0, 0, boss.radius + 17, start, start + 0.92);
+    context.stroke();
+  }
+  context.restore();
+
+  context.fillStyle = NEON.arenaDeep;
+  context.strokeStyle = withAlpha(NEON.purpleBright, 0.9);
+  context.lineWidth = 3;
+  context.beginPath();
+  for (let vertex = 0; vertex < 8; vertex += 1) {
+    const angle = -Math.PI / 8 + vertex * Math.PI / 4;
+    const radius = vertex % 2 === 0 ? boss.radius + 5 : boss.radius * 0.78;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (vertex === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  }
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  const coreGlow = context.createRadialGradient(-10, -12, 4, 0, 0, boss.radius * 0.8);
+  coreGlow.addColorStop(0, withAlpha(phaseColor, 0.9));
+  coreGlow.addColorStop(0.42, withAlpha(NEON.purple, 0.86));
+  coreGlow.addColorStop(1, withAlpha(NEON.purple, 0.12));
+  context.fillStyle = coreGlow;
+  context.beginPath();
+  context.arc(0, 0, boss.radius * (0.69 + phasePulse * 0.035), 0, Math.PI * 2);
+  context.fill();
+
+  context.save();
+  context.rotate(-tick * 0.035);
+  context.strokeStyle = withAlpha(NEON.cyanBright, 0.76);
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(0, 0, boss.radius * 0.48, 0.2, Math.PI * 1.65);
+  context.stroke();
+  context.fillStyle = NEON.white;
+  context.beginPath();
+  context.arc(boss.radius * 0.48, 0, 3 + phasePulse * 2, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  // Mechanical struts connect the core to the independently animated modules.
+  for (const module of boss.modules) {
+    if (module.destroyed) continue;
+    const moduleX = module.offsetX;
+    const moduleY = module.offsetY;
+    context.strokeStyle = withAlpha(module.exposed ? NEON.amberBright : NEON.cyan, module.exposed ? 0.9 : 0.48);
+    context.lineWidth = module.exposed ? 4 : 3;
+    context.beginPath();
+    context.moveTo(Math.sign(moduleX || 1) * boss.radius * 0.48, Math.sign(moduleY || 1) * boss.radius * 0.32);
+    context.lineTo(moduleX, moduleY);
+    context.stroke();
+    context.fillStyle = withAlpha(NEON.cyanBright, 0.75);
+    context.beginPath();
+    context.arc((moduleX + Math.sign(moduleX || 1) * boss.radius * 0.48) / 2, (moduleY + Math.sign(moduleY || 1) * boss.radius * 0.32) / 2, 2.5, 0, Math.PI * 2);
+    context.fill();
   }
 
   context.fillStyle = NEON.purple;
   context.beginPath();
-  context.arc(0, 0, boss.radius, 0, Math.PI * 2);
+  context.arc(0, 0, boss.radius * 0.12, 0, Math.PI * 2);
   context.fill();
   context.strokeStyle = NEON.purpleBright;
-  context.lineWidth = 3;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(0, 0, boss.radius * 0.12, 0, Math.PI * 2);
   context.stroke();
 
   for (const module of boss.modules) {
     if (module.destroyed) continue;
     const moduleX = module.offsetX;
     const moduleY = module.offsetY;
+    context.shadowColor = module.exposed ? NEON.amber : NEON.purpleBright;
+    context.shadowBlur = module.exposed ? 18 : 8;
     context.beginPath();
     context.arc(moduleX, moduleY, module.radius, 0, Math.PI * 2);
-    context.fillStyle = module.exposed ? NEON.amber : withAlpha(NEON.purple, 0.35);
+    context.fillStyle = module.exposed
+      ? withAlpha(NEON.amberBright, 0.72 + phasePulse * 0.22)
+      : withAlpha(NEON.purple, 0.55);
     context.fill();
     context.strokeStyle = module.exposed ? NEON.amberBright : NEON.purple;
-    context.lineWidth = module.exposed ? 3 : 1;
+    context.lineWidth = module.exposed ? 3 : 2;
+    context.stroke();
+    context.shadowBlur = 0;
+
+    context.strokeStyle = withAlpha(NEON.white, module.exposed ? 0.88 : 0.42);
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(moduleX, moduleY, module.radius * 0.55, tick * 0.03, tick * 0.03 + Math.PI * 1.35);
     context.stroke();
 
     context.fillStyle = NEON.void;
@@ -842,9 +1009,18 @@ function drawBoss() {
   context.restore();
 
   context.fillStyle = withAlpha(NEON.textDim, 0.55);
-  context.fillRect(380, 28, 520, 12);
-  context.fillStyle = NEON.purple;
-  context.fillRect(380, 28, (boss.hp / boss.maxHp) * 520, 12);
+  context.fillRect(380, 25, 520, 16);
+  context.fillStyle = withAlpha(NEON.purple, 0.3);
+  context.fillRect(380, 25, 520, 16);
+  const healthGradient = context.createLinearGradient(380, 0, 900, 0);
+  healthGradient.addColorStop(0, NEON.pink);
+  healthGradient.addColorStop(0.55, NEON.purpleBright);
+  healthGradient.addColorStop(1, NEON.cyanBright);
+  context.fillStyle = healthGradient;
+  context.fillRect(380, 25, (boss.hp / boss.maxHp) * 520, 16);
+  context.strokeStyle = withAlpha(NEON.white, 0.65);
+  context.lineWidth = 1;
+  context.strokeRect(380.5, 25.5, 519, 15);
 
   const exposedModules = boss.modules.filter((module) => module.exposed && !module.destroyed);
   context.fillStyle = exposedModules.length > 0 ? NEON.amber : NEON.purpleBright;
@@ -890,10 +1066,30 @@ function drawPowerUps() {
 
 function drawPickups() {
   for (const pickup of world.state.pickups) {
-    context.fillStyle = NEON.green;
+    const pulse = 0.85 + Math.sin((world.state.tick + pickup.id) * 0.12) * 0.15;
+    context.save();
+    context.translate(pickup.x, pickup.y);
+    context.rotate(world.state.tick * 0.008 + pickup.id);
+    context.globalAlpha = pulse;
+    context.shadowColor = NEON.green;
+    context.shadowBlur = 12;
+    context.fillStyle = withAlpha(NEON.green, 0.32);
+    context.strokeStyle = NEON.green;
+    context.lineWidth = 1.5;
     context.beginPath();
-    context.arc(pickup.x, pickup.y, pickup.radius, 0, Math.PI * 2);
+    context.moveTo(0, -pickup.radius - 3);
+    context.lineTo(pickup.radius + 3, 0);
+    context.lineTo(0, pickup.radius + 3);
+    context.lineTo(-pickup.radius - 3, 0);
+    context.closePath();
     context.fill();
+    context.shadowBlur = 0;
+    context.stroke();
+    context.fillStyle = NEON.white;
+    context.beginPath();
+    context.arc(0, 0, Math.max(2, pickup.radius * 0.28), 0, Math.PI * 2);
+    context.fill();
+    context.restore();
   }
 }
 
@@ -1241,6 +1437,7 @@ function render() {
   if (state.screen.phase === 'title') {
     drawTitleScreen();
     drawScreenEffects();
+    drawDebugFps();
     return;
   }
 
@@ -1262,9 +1459,35 @@ function render() {
   drawBossWarningHud();
   drawStatus();
   drawScreenEffects();
+  drawDebugFps();
+}
+
+function drawDebugFps(): void {
+  if (!debugMode) return;
+  context.save();
+  context.fillStyle = 'rgba(2, 4, 10, 0.82)';
+  context.fillRect(1152, 76, 76, 28);
+  context.strokeStyle = withAlpha(NEON.green, 0.72);
+  context.lineWidth = 1;
+  context.strokeRect(1152.5, 76.5, 75, 27);
+  context.fillStyle = NEON.green;
+  context.font = 'bold 13px monospace';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(`FPS ${displayedFps}`, 1190, 90);
+  context.restore();
 }
 
 function runGameLoop(timestamp: number) {
+  if (fpsWindowStartedAt === 0) fpsWindowStartedAt = timestamp;
+  fpsWindowFrames += 1;
+  const fpsElapsed = timestamp - fpsWindowStartedAt;
+  if (fpsElapsed >= 250) {
+    displayedFps = Math.round((fpsWindowFrames * 1000) / fpsElapsed);
+    fpsWindowFrames = 0;
+    fpsWindowStartedAt = timestamp;
+  }
+
   const previousGamepad = state.gamepad;
   const currentGamepad = readGamepadInput();
 
