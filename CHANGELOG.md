@@ -2,6 +2,65 @@
 
 All notable changes to Cinder are documented here.
 
+## [0.10.0] - 2026-12-14
+
+### Added
+
+- Implemented the Spinner's authored eight-projectile ring burst.
+- Added non-core exposed weak-point modules for every boss attack pattern and
+  wired projectile collisions to exposed module circles, with armoured core
+  hits routed explicitly.
+- Wired authored difficulty, enemy, upgrade, wave, tuning, and boss data from
+  `src/data/` into the runtime, including difficulty-scaled enemy stats,
+  projectile speeds, spawn budgets/cadence, boss health, and telegraph timing.
+- Added per-run telemetry retention with local-only NDJSON flushing to
+  `localStorage` (`cinder.telemetry.lastRun`) and console summaries.
+- Added regression coverage for difficulty tiers, projectile-expiry hits,
+  charger movement/contact, spinner attacks, natural five-wave progression,
+  boss exposure coverage, boss module routing, upgrade validation, deck
+  idempotence, and telemetry retention.
+- Enforced the soak tool's `--entities` target with deterministic load seeding
+  and a peak-load assertion.
+
+### Changed
+
+- Stage one now plays all five authored waves before the Warden announcement;
+  `stageWave` reflects the active wave and `wave_start` telemetry uses active
+  wave IDs.
+- Charger acceleration is applied once per tick, and enemy contact and ranged
+  attack decisions use post-movement distances.
+- Boss health scales from difficulty data and hard runs retain the Generation 2
+  Warden; arena and boss warning telegraphs scale with difficulty.
+- Upgrade purchases and restarts are queued from DOM/gamepad handlers and
+  consumed inside fixed simulation steps. Repeated keydown events are ignored
+  for one-shot actions, and pointer/capture focus loss clears held inputs.
+- Moved the boss health bar into screen space and relocated the build label
+  inside the top-left HUD plate to remove overlaps.
+- Replaced ineffective determinism globals lint with property-level restrictions
+  for `Math.random`, `Date.now`, and `performance.now`.
+- Removed the shelved card content data and unsupported wave modifier and
+  `arenaLock` fields; documented remaining standalone helper modules.
+
+### Fixed
+
+- Fixed the projectile hit-on-expiry double-removal infinite loop that could
+  hang `world.step()` or delete unrelated projectiles.
+- Fixed difficulty scaling so easy enemies no longer receive extra health and
+  spawn cadence scales in the intended direction.
+- Fixed `applyUpgrade` throwing on unknown axis IDs before validation.
+- Made `setDeck` idempotent so repeated calls no longer stack bonuses.
+- Preserved nginx security headers in `/build-info.json` and `/assets/`.
+- Refreshed README, contract, status, build report, and handoff documentation.
+
+### Verification
+
+- `bun run verify`: lint, typecheck, 49 test files / 161 tests, deterministic
+  replay, soak, restart latency, and production build all passing.
+- `bun run sim:soak --ticks 20 --entities 900`: requested 900-entity load
+  reached (peak 901).
+- Headless Chrome smoke check: 1280x720 title canvas, Enter-to-start gameplay,
+  advancing simulation state, and no console errors.
+
 ## [0.9.0] - 2026-11-16
 
 ### Added
@@ -270,4 +329,5 @@ First playable vertical slice.
 [0.6.0]: https://github.com/furyhawk/cinder/releases/tag/v0.6.0
 [0.7.0]: https://github.com/furyhawk/cinder/releases/tag/v0.7.0
 [0.8.0]: https://github.com/furyhawk/cinder/releases/tag/v0.8.0
+[0.10.0]: https://github.com/furyhawk/cinder/releases/tag/v0.10.0
 [0.9.0]: https://github.com/furyhawk/cinder/releases/tag/v0.9.0

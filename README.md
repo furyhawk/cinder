@@ -60,7 +60,7 @@ production image to Docker Hub as:
 docker.io/<DOCKERHUB_USERNAME>/cinder
 ```
 
-Published tags include semantic version tags such as `0.9.0` and `0.9`, plus
+Published tags include semantic version tags such as `0.10.0` and `0.10`, plus
 the commit SHA (`sha-*`). Branch pushes and pull requests are verified but never
 log in to or push to Docker Hub.
 
