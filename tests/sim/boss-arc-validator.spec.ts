@@ -33,3 +33,26 @@ describe('boss arc validator', () => {
     expect(result.errors.length).toBeGreaterThan(0);
   });
 });
+
+describe('boss weak-point validation', () => {
+  it('rejects a boss whose only module is the core', () => {
+    const coreOnly: BossSpec = {
+      generation: 1,
+      modules: [{ id: 'core', hp: 1000, exposesDuringPattern: 'only' }],
+      patterns: [
+        {
+          id: 'only',
+          durationMs: 2200,
+          telegraphMs: 900,
+          vulnerableWindowMs: 800,
+        },
+      ],
+    };
+
+    const result = validateBossArc(coreOnly);
+    expect(result.ok).toBe(false);
+    expect(
+      result.errors.some((error) => error.includes('no exposed non-core module')),
+    ).toBe(true);
+  });
+});

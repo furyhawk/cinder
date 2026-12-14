@@ -19,14 +19,21 @@ function nowIso(): string {
 }
 
 export class TelemetrySession {
-  private readonly runId: string;
+  private runId: string;
   private readonly buildHash: string;
-  private readonly startedAt = performance.now();
+  private startedAt = performance.now();
   private readonly records: TelemetryRecord[] = [];
 
   constructor(runId: string, buildHash: string) {
     this.runId = runId;
     this.buildHash = buildHash;
+  }
+
+  /** Clears prior-run records and starts a fresh timing/run-id window. */
+  beginRun(runId: string = this.runId): void {
+    this.runId = runId;
+    this.records.length = 0;
+    this.startedAt = performance.now();
   }
 
   emit(event: string, payload: Omit<TelemetryRecord, 'event' | 't' | 'runId' | 'buildHash'> = {}): void {
@@ -73,7 +80,7 @@ export class TelemetrySession {
         if (Number.isFinite(hpAtHit) && hpAtHit <= 0) {
           const kind = (event.data?.source as CauseKind | undefined) ?? 'projectile';
           this.emit('player_death', {
-            waveId: `wave_${String(world.wave).padStart(2, '0')}`,
+            waveId: `wave_${String(world.activeWave ?? world.wave).padStart(2, '0')}`,
             causeEntity: String(event.data?.kind ?? 'unknown'),
             causeKind: kind,
             hpAtDeath: hpAtHit,
@@ -141,7 +148,7 @@ export class TelemetrySession {
       if (event.type === 'powerup_collected') {
         this.emit('powerup_collected', {
           powerUp: String(event.data?.powerUp ?? 'unknown'),
-          waveId: `wave_${String(world.wave).padStart(2, '0')}`,
+          waveId: `wave_${String(world.activeWave ?? world.wave).padStart(2, '0')}`,
         });
       }
     }
@@ -151,13 +158,36 @@ export class TelemetrySession {
     return this.records.map((record) => safeStringify(record)).join('\n');
   }
 
-  flushToConsoleSummary(): void {
-    const summary = {
+  createSummary(): {
+    emittedAt: string;
+    runId: string;
+    buildHash: string;
+    eventCount: number;
+  } {
+    return {
       emittedAt: nowIso(),
       runId: this.runId,
       buildHash: this.buildHash,
       eventCount: this.records.length,
     };
-    console.info('[telemetry]', summary);
+  }
+
+  /**
+   * Local-only telemetry close-out: logs a summary and writes the run's NDJSON
+   * to localStorage when a browser storage sink is available.
+   */
+  flush(): void {
+    console.info('[telemetry]', this.createSummary());
+    const ndjson = this.exportNdjson();
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem('cinder.telemetry.lastRun', ndjson);
+    } catch {
+      // Storage can be disabled or full; the console summary remains available.
+    }
+  }
+
+  flushToConsoleSummary(): void {
+    console.info('[telemetry]', this.createSummary());
   }
 }

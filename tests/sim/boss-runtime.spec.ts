@@ -4,7 +4,7 @@ import { createInputFrame, createWorld } from '../../src/sim/world';
 describe('boss runtime behaviour', () => {
   it('emits boss_phase event on phase transition', () => {
     const world = createWorld('boss-phase-event', 'normal', { bossWarningMs: 50 });
-    world.state.wave = 5;
+    world.state.wave = 6;
     world.state.waveTimer = 999999;
     for (let tick = 0; tick < 10 && world.state.boss === null; tick += 1) {
       world.step(createInputFrame(tick));

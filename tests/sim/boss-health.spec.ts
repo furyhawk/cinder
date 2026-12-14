@@ -14,6 +14,8 @@ describe('Warden health tuning', () => {
       ['left_arm', 110 * 10],
       ['right_arm', 110 * 10],
       ['reactor', 140 * 10],
+      ['ring_coil', 900],
+      ['spiral_lens', 950],
     ]);
 
     const runtime = createBossRuntime(gen1);
@@ -22,6 +24,8 @@ describe('Warden health tuning', () => {
       ['left_arm', 1100],
       ['right_arm', 1100],
       ['reactor', 1400],
+      ['ring_coil', 900],
+      ['spiral_lens', 950],
     ]);
   });
 
@@ -32,6 +36,8 @@ describe('Warden health tuning', () => {
       ['left_arm', 165 * 10],
       ['right_arm', 165 * 10],
       ['reactor', 210 * 10],
+      ['ring_coil', 1200],
+      ['spiral_lens', 1250],
     ]);
 
     const runtime = createBossRuntime(gen2);
@@ -40,6 +46,8 @@ describe('Warden health tuning', () => {
       ['left_arm', 1650],
       ['right_arm', 1650],
       ['reactor', 2100],
+      ['ring_coil', 1200],
+      ['spiral_lens', 1250],
     ]);
   });
 });

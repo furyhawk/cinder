@@ -37,6 +37,7 @@ import { soundForSimEvent } from './audio/event-map';
 import { MUSIC_BPM } from './audio/music';
 import { powerUpDefinition } from './sim/powerups';
 import { BUILD_INFO, formatBuildLabel } from './build-info';
+import tuningData from './data/tuning.json';
 import {
   ENEMY_COLORS,
   NEON,
@@ -56,6 +57,11 @@ const context: CanvasRenderingContext2D = rawContext;
 
 document.body.appendChild(canvas);
 const debugMode = new URLSearchParams(window.location.search).has('debug');
+const TUNING = tuningData as unknown as {
+  tickRateHz: number;
+  particleBudget: number;
+  hitStopOnKillMs: number;
+};
 let fpsWindowStartedAt = 0;
 let fpsWindowFrames = 0;
 let displayedFps = 0;
@@ -69,7 +75,7 @@ rootStyle.setProperty('--cinder-pink', NEON.pink);
 rootStyle.setProperty('--cinder-amber', NEON.amber);
 
 const world = createWorld('cinder', 'normal');
-const telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
+let telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
 const audio = new AudioEngine();
 
 const pressed = {
@@ -91,11 +97,13 @@ const state = {
   queuedSurge: false,
   gamepadSurgeQueued: false,
   gamepad: EMPTY_GAMEPAD_INPUT,
-  lastWave: world.state.wave,
+  queuedUpgrades: [] as number[],
+  queuedRestart: false,
+  lastActiveWave: world.state.activeWave ?? 0,
   endedAtMs: 0,
   hitStopMs: 0,
   camera: createCameraState(),
-  particles: new ParticlePool(1800),
+  particles: new ParticlePool(TUNING.particleBudget),
   damageFlashMs: 0,
   powerUpFlashMs: 0,
   upgradeSelection: 0,
@@ -1007,31 +1015,41 @@ function drawBoss() {
   }
 
   context.restore();
+}
 
+function drawBossHud() {
+  const boss = world.state.boss;
+  if (!boss || !boss.active) return;
+
+  // Screen-space boss bar sits between the top-left and top-right HUD plates.
+  const x = 470;
+  const y = 20;
+  const width = 520;
+  const height = 16;
   context.fillStyle = withAlpha(NEON.textDim, 0.55);
-  context.fillRect(380, 25, 520, 16);
+  context.fillRect(x, y, width, height);
   context.fillStyle = withAlpha(NEON.purple, 0.3);
-  context.fillRect(380, 25, 520, 16);
-  const healthGradient = context.createLinearGradient(380, 0, 900, 0);
+  context.fillRect(x, y, width, height);
+  const healthGradient = context.createLinearGradient(x, 0, x + width, 0);
   healthGradient.addColorStop(0, NEON.pink);
   healthGradient.addColorStop(0.55, NEON.purpleBright);
   healthGradient.addColorStop(1, NEON.cyanBright);
   context.fillStyle = healthGradient;
-  context.fillRect(380, 25, (boss.hp / boss.maxHp) * 520, 16);
+  context.fillRect(x, y, (boss.hp / boss.maxHp) * width, height);
   context.strokeStyle = withAlpha(NEON.white, 0.65);
   context.lineWidth = 1;
-  context.strokeRect(380.5, 25.5, 519, 15);
+  context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
 
   const exposedModules = boss.modules.filter((module) => module.exposed && !module.destroyed);
   context.fillStyle = exposedModules.length > 0 ? NEON.amber : NEON.purpleBright;
-  context.font = '14px sans-serif';
+  context.font = '12px monospace';
   context.textAlign = 'center';
   context.fillText(
     exposedModules.length > 0
       ? `WEAK POINT: ${exposedModules.map((module) => module.id).join(', ')}`
       : `${boss.displayName ?? boss.specId.toUpperCase()} GEN${boss.generation} · ${boss.patternId}`,
-    640,
-    60,
+    x + width / 2,
+    y + height + 16,
   );
   context.textAlign = 'left';
 }
@@ -1119,6 +1137,12 @@ function drawHud() {
   context.fillText(`SOUND ${audio.muted ? 'OFF' : 'ON'} (N) · ${MUSIC_BPM} BPM`, 64, 96);
   context.restore();
 
+  context.font = '10px monospace';
+  context.fillStyle = NEON.textDim;
+  context.textAlign = 'right';
+  context.fillText(formatBuildLabel(), 430, 30);
+  context.textAlign = 'left';
+
   context.fillStyle = withAlpha(NEON.void, 0.68);
   context.fillRect(1044, 10, 186, 54);
   context.strokeStyle = withAlpha(NEON.cyan, 0.22);
@@ -1204,12 +1228,6 @@ function drawHud() {
     context.fillText(`${cost} XP`, x + UPGRADE_AXIS_LAYOUT.cardWidth - 12, y + 42);
     context.textAlign = 'left';
   });
-
-  context.font = '12px monospace';
-  context.fillStyle = NEON.textDim;
-  context.textAlign = 'right';
-  context.fillText(formatBuildLabel(), 1220, 690);
-  context.textAlign = 'left';
 }
 
 function drawParticles() {
@@ -1429,7 +1447,11 @@ function startGame(): void {
   state.loop = createFixedStepLoopState();
   state.queuedSurge = false;
   state.gamepadSurgeQueued = false;
+  state.queuedUpgrades.length = 0;
+  state.queuedRestart = false;
+  state.lastActiveWave = world.state.activeWave ?? 0;
   mouse.down = false;
+  telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
   telemetry.emitRunStart(world.state);
 }
 
@@ -1454,6 +1476,7 @@ function render() {
   drawPlayer();
   context.restore();
   drawHud();
+  drawBossHud();
   drawWaveBreakHud();
   drawStageTransitionHud();
   drawBossWarningHud();
@@ -1503,7 +1526,7 @@ function runGameLoop(timestamp: number) {
   }
 
   const loopResult = updateFixedStepLoop(state.loop, timestamp, {
-    tickRateHz: 60,
+    tickRateHz: TUNING.tickRateHz,
     maxCatchUpSteps: 5,
   });
   state.loop = loopResult.state;
@@ -1522,7 +1545,7 @@ function runGameLoop(timestamp: number) {
     world.state.tick,
     world.state.boss?.active ?? false,
     world.state.status !== 'playing',
-    world.state.wave,
+    world.state.activeWave ?? world.state.wave,
   );
 
   if (state.hitStopMs > 0) {
@@ -1533,6 +1556,7 @@ function runGameLoop(timestamp: number) {
   }
 
   for (let step = 0; step < loopResult.steps; step += 1) {
+    consumeQueuedIntents();
     const tick = world.state.tick;
     const input = getInput(tick);
     state.queuedSurge = false;
@@ -1557,7 +1581,7 @@ function runGameLoop(timestamp: number) {
         }
       }
       if (events.some((event) => event.type === 'enemy_died')) {
-        state.hitStopMs = Math.max(state.hitStopMs, 28);
+        state.hitStopMs = Math.max(state.hitStopMs, TUNING.hitStopOnKillMs);
       }
       if (events.some((event) => event.type === 'player_hit')) {
         state.hitStopMs = Math.max(state.hitStopMs, 60);
@@ -1566,21 +1590,24 @@ function runGameLoop(timestamp: number) {
         state.hitStopMs = Math.max(state.hitStopMs, 45);
       }
 
-      if (world.state.wave !== state.lastWave) {
-        telemetry.emit('wave_start', {
-          waveId: `wave_${String(world.state.wave).padStart(2, '0')}`,
-          threatSpent: world.state.enemies.length,
-          durationMs: world.state.waveTimer,
-        });
-        state.lastWave = world.state.wave;
-        audio.playEffect('wave_start');
+      const activeWave = world.state.activeWave ?? 0;
+      if (activeWave !== state.lastActiveWave) {
+        if (activeWave > 0) {
+          telemetry.emit('wave_start', {
+            waveId: `wave_${String(activeWave).padStart(2, '0')}`,
+            threatSpent: world.state.enemies.length,
+            durationMs: world.state.waveTimer,
+          });
+          audio.playEffect('wave_start');
+        }
+        state.lastActiveWave = activeWave;
       }
 
       const runEnded = events.find((event) => event.type === 'run_ended');
       if (runEnded) {
         const outcome = (runEnded.data?.outcome as 'victory' | 'defeat' | undefined) ?? 'defeat';
         telemetry.emitRunEnd(world.state, outcome);
-        telemetry.flushToConsoleSummary();
+        telemetry.flush();
         state.endedAtMs = performance.now();
       }
     }
@@ -1590,21 +1617,63 @@ function runGameLoop(timestamp: number) {
   requestAnimationFrame(runGameLoop);
 }
 
-function restartRun(): void {
+function requestLevelAxis(index: number): void {
+  if (!UPGRADE_AXES[index]) return;
+  state.queuedUpgrades.push(index);
+}
+
+function performLevelAxis(index: number): boolean {
+  const axis: UpgradeAxis | undefined = UPGRADE_AXES[index];
+  if (!axis) return false;
+
+  const cost = upgradeAxisCost(axis, world.state.axisLevels[axis]);
+  if (world.state.xp < cost) return false;
+
+  world.applyUpgrade(axis);
+  state.upgradeSelection = index;
+  audio.playEffect('upgrade');
+  telemetry.emit('upgrade_bought', {
+    nodeId: axis,
+    axis,
+    tokensSpent: cost,
+  });
+  return true;
+}
+
+function requestRestart(): void {
+  state.queuedRestart = true;
+}
+
+function performRestart(): void {
   if (state.endedAtMs > 0) {
     telemetry.emitRestart(Math.max(0, Math.floor(performance.now() - state.endedAtMs)));
     state.endedAtMs = 0;
   }
+  telemetry.flush();
   world.restart();
   state.particles.clear();
   state.damageFlashMs = 0;
   state.powerUpFlashMs = 0;
   audio.playEffect('restart');
-  state.lastWave = world.state.wave;
+  state.lastActiveWave = world.state.activeWave ?? 0;
   state.upgradeSelection = 0;
+  state.queuedUpgrades.length = 0;
+  state.queuedRestart = false;
   state.queuedSurge = false;
   state.gamepadSurgeQueued = false;
+  telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
   telemetry.emitRunStart(world.state);
+}
+
+/** One-shot DOM/gamepad intents are consumed only inside fixed simulation steps. */
+function consumeQueuedIntents(): void {
+  if (state.queuedRestart) {
+    performRestart();
+  }
+  while (state.queuedUpgrades.length > 0) {
+    const index = state.queuedUpgrades.shift()!;
+    performLevelAxis(index);
+  }
 }
 
 function handleGamepadUi(previous: GamepadInput, current: GamepadInput): void {
@@ -1625,15 +1694,16 @@ function handleGamepadUi(previous: GamepadInput, current: GamepadInput): void {
     audio.playEffect('menu_move');
   }
   if (current.confirm && !previous.confirm) {
-    levelAxis(state.upgradeSelection);
+    requestLevelAxis(state.upgradeSelection);
   }
 
   if (current.start && !previous.start && !current.confirm) {
-    restartRun();
+    requestRestart();
   }
 }
 
 function handleKey(event: KeyboardEvent, isPressed: boolean) {
+  if (isPressed && event.repeat) return;
   const key = event.key.toLowerCase();
 
   if (isPressed && key === 'q') {
@@ -1645,10 +1715,10 @@ function handleKey(event: KeyboardEvent, isPressed: boolean) {
     audio.playEffect('menu_move');
   }
   if (isPressed && key === 'enter') {
-    levelAxis(state.upgradeSelection);
+    requestLevelAxis(state.upgradeSelection);
   }
   if (isPressed && /^[1-5]$/.test(key)) {
-    levelAxis(Number(key) - 1);
+    requestLevelAxis(Number(key) - 1);
   }
 
   if (key === 'w' || key === 'arrowup') pressed.w = isPressed;
@@ -1659,7 +1729,7 @@ function handleKey(event: KeyboardEvent, isPressed: boolean) {
     state.queuedSurge = true;
   }
   if (key === 'r' && isPressed) {
-    restartRun();
+    requestRestart();
   }
   if (key === 'm' && isPressed) {
     state.camera = { ...state.camera, reducedMotion: !state.camera.reducedMotion };
@@ -1686,24 +1756,6 @@ window.addEventListener('mousemove', (event) => {
   mouse.x = ((event.clientX - rect.left) / rect.width) * canvas.width;
   mouse.y = ((event.clientY - rect.top) / rect.height) * canvas.height;
 });
-function levelAxis(index: number): boolean {
-  const axis: UpgradeAxis | undefined = UPGRADE_AXES[index];
-  if (!axis) return false;
-
-  const cost = upgradeAxisCost(axis, world.state.axisLevels[axis]);
-  if (world.state.xp < cost) return false;
-
-  world.applyUpgrade(axis);
-  state.upgradeSelection = index;
-  audio.playEffect('upgrade');
-  telemetry.emit('upgrade_bought', {
-    nodeId: axis,
-    axis,
-    tokensSpent: cost,
-  });
-  return true;
-}
-
 function levelAxisAt(clientX: number, clientY: number): boolean {
   const rect = canvas.getBoundingClientRect();
   const point = canvasPointFromClient(
@@ -1716,7 +1768,7 @@ function levelAxisAt(clientX: number, clientY: number): boolean {
   const index = upgradeAxisIndexAt(point, UPGRADE_AXES.length);
   if (index < 0) return false;
   state.upgradeSelection = index;
-  levelAxis(index);
+  requestLevelAxis(index);
   return true;
 }
 
@@ -1736,6 +1788,16 @@ window.addEventListener('pointerdown', (event) => {
 });
 window.addEventListener('pointerup', () => {
   mouse.down = false;
+});
+window.addEventListener('pointercancel', () => {
+  mouse.down = false;
+});
+window.addEventListener('blur', () => {
+  mouse.down = false;
+  pressed.w = false;
+  pressed.a = false;
+  pressed.s = false;
+  pressed.d = false;
 });
 
 requestAnimationFrame(runGameLoop);

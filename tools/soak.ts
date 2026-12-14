@@ -1,6 +1,6 @@
-import { createInputFrame, createWorld } from '../src/sim/world';
+import { createInputFrame, createWorld, type World } from '../src/sim/world';
 
-interface SoakConfig {
+export interface SoakConfig {
   ticks: number;
   entities: number;
   seed: string;
@@ -66,8 +66,39 @@ function assertFinite(world: ReturnType<typeof createWorld>): void {
   }
 }
 
+function seedEntityLoad(world: World, targetEntities: number): void {
+  const player = world.state.player;
+  player.hp = 1_000_000_000;
+  player.maxHp = 1_000_000_000;
+
+  const targetEnemies = Math.max(0, targetEntities - 1);
+  const columns = Math.max(1, Math.ceil(Math.sqrt(targetEnemies)));
+  for (let index = 0; index < targetEnemies; index += 1) {
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    const rows = Math.max(1, Math.ceil(targetEnemies / columns));
+    world.state.enemies.push({
+      id: 100_000 + index,
+      kind: 'drone',
+      x: 120 + (column / Math.max(1, columns - 1)) * 1040,
+      y: 120 + (row / Math.max(1, rows - 1)) * 480,
+      vx: 0,
+      vy: 0,
+      radius: 10,
+      hp: 1_000_000_000,
+      maxHp: 1_000_000_000,
+      speed: 0,
+      contactDamage: 0,
+      fireCooldown: 999_999,
+      seed: index + 1,
+      spawnWarningMs: 0,
+    });
+  }
+}
+
 export function runSoak(config: SoakConfig) {
   const world = createWorld(config.seed, 'normal');
+  seedEntityLoad(world, config.entities);
 
   const startedAt = performance.now();
   let peakEntities = 0;
@@ -93,12 +124,19 @@ export function runSoak(config: SoakConfig) {
   const elapsedMs = performance.now() - startedAt;
   const msPerTick = elapsedMs / config.ticks;
 
+  if (peakEntities < config.entities) {
+    throw new Error(
+      `Soak requested ${config.entities} live entities but peak load was only ${peakEntities}.`,
+    );
+  }
+
   return {
     ticks: config.ticks,
     elapsedMs,
     msPerTick,
     peakEntities,
     avgEntities: totalEntities / config.ticks,
+    targetEntities: config.entities,
   };
 }
 
@@ -112,6 +150,7 @@ export function main() {
         ticks: result.ticks,
         elapsedMs: Number(result.elapsedMs.toFixed(3)),
         msPerTick: Number(result.msPerTick.toFixed(6)),
+        targetEntities: result.targetEntities,
         peakEntities: result.peakEntities,
         avgEntities: Number(result.avgEntities.toFixed(2)),
       },

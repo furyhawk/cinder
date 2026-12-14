@@ -107,8 +107,9 @@ Press `Enter`, click, or press controller `A`/`Start` on the title screen to beg
    Enemies spawn at warned points inside the arena; a pulsing ring and `!`
    marker show each spawn point before the enemy becomes active. Clear the
    current mini-wave to trigger the next group after a short beat. Clearing the
-   final mini-wave starts a 4.5-second breathing break with a countdown before
-   the next main wave arrives.
+   final mini-wave starts a breathing break with a countdown before the next
+   main wave arrives (4.5 seconds on the opening wave, tapering deeper in the
+   run).
 2. **Collect green XP pickups.** Defeated enemies drop XP tokens. Use them at
    any time to level one of five fixed axes: Speed, Shields, Missiles, Blaster,
    or Surge. Selecting an axis and pressing controller `A` levels it
@@ -128,11 +129,10 @@ Press `Enter`, click, or press controller `A`/`Start` on the title screen to beg
    improves movement, Shields add durability, Missiles add an extra
    auto-firing projectile per level, Blaster improves primary fire, and Surge
    improves your dash and explosion.
-7. **Defeat the Warden.** After the early waves, a five-second **WARDEN
+7. **Defeat the Warden.** After all five stage-one waves, a **WARDEN
    INCOMING** announcement marks the boss arrival point before the Warden
-   spawns. Damage routes to exposed weak-point modules while they are
-   vulnerable. Destroy the modules to remove the boss's core armour, then
-   finish the core.
+   spawns. Projectiles that hit an exposed weak-point module damage that module;
+   core hits are armoured until every module is destroyed.
 8. **Push deeper into the forge.** Each boss kill opens the next stage with a
    short transition and a fresh five-wave block. Stage two introduces the
    Forgeheart; stage three's **SLAGMAW**, stage four's **OBSIDIAN SERAPH**, and
@@ -174,8 +174,8 @@ Press `Enter`, click, or press controller `A`/`Start` on the title screen to beg
 - **Axes** — your current Speed, Shields, Missiles, Blaster, and Surge levels.
 - **Chain** — your current kill-chain multiplier and kill count. Taking damage
   or letting the chain timer expire resets it.
-- **Wave** — current wave number and mini-wave progress (for example,
-  `WAVE 3 · 2/3`).
+- **Wave** — current stage, stage-wave, and mini-wave progress (for example,
+  `STAGE 1 · W3/5 · 2/3`).
 - **WAVE CLEAR** — a countdown and progress bar showing the remaining
   breathing room before the next wave.
 - **MINI WAVE** — a brief countdown between enemy groups in the same wave.
@@ -203,8 +203,16 @@ The simulation supports easy, normal, and hard difficulty tiers across a
 five-stage campaign. Stage one uses the Warden; hard runs face its Generation 2
 variant with a larger health pool and denser attack patterns. Stages two through
 five end with the dedicated Forgeheart, Slagmaw, Obsidian Seraph, and Cinder
-Sovereign bosses. Every stage adds exclusive enemy archetypes, and difficulty,
-stage pacing, and boss data are authored in `src/data/`.
+Sovereign bosses. Every stage adds exclusive enemy archetypes. Difficulty
+multipliers, enemy stats, stage pools, upgrades, wave budgets/rests, tuning
+constants, and boss data are consumed from `src/data/`.
+
+## Telemetry
+
+Telemetry is local-only. Each run starts a fresh session and record list; on run
+end or restart the summary is logged to the console and the run's NDJSON is
+written to `localStorage` under `cinder.telemetry.lastRun` when browser storage
+is available.
 
 ## Troubleshooting
 
@@ -237,7 +245,10 @@ Agent and contributor workflow details are in [`agent.md`](agent.md).
 Simulation code lives in `src/sim/` and is deterministic and renderer-free.
 Rendering, HUD, audio, telemetry, and tuning data are kept in their own
 directories. Sound effects are synthesized at runtime with the Web Audio API,
-so no external audio assets are required.
+so no external audio assets are required; `assets/manifest.json` is an
+intentionally empty placeholder. `src/sim/systems/damage.ts` and
+`collision.ts` are pure helper modules with unit coverage, while the live world
+loop currently uses its inlined collision and damage handling.
 
 The HUD shows the release version, Git commit, and CI build number. Production
 builds also emit `dist/build-info.json`, and CI uploads the full `dist/`

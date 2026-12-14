@@ -1,4 +1,5 @@
 import type { EnemyType } from '../world';
+import enemiesData from '../../data/enemies.json';
 
 export interface SpawnPoint {
   x: number;
@@ -12,27 +13,12 @@ export interface SpawnPlanEntry {
   threat: number;
 }
 
-export const ENEMY_THREAT_COST: Record<EnemyType, number> = {
-  drone: 1,
-  runner: 1,
-  orbiter: 2,
-  charger: 2,
-  turret: 2,
-  spinner: 3,
-  splitter: 3,
-  lancer: 3,
-  weaver: 2,
-  bomber: 4,
-  sentinel: 4,
-  mortar: 4,
-  juggernaut: 5,
-  brute: 6,
-  archer: 4,
-  shade: 4,
-  prism: 5,
-  marauder: 5,
-  voidling: 6,
-};
+export const ENEMY_THREAT_COST: Record<EnemyType, number> = Object.fromEntries(
+  (enemiesData as unknown as ReadonlyArray<{ id: EnemyType; threat: number }>).map((enemy) => [
+    enemy.id,
+    enemy.threat,
+  ]),
+) as Record<EnemyType, number>;
 
 /**
  * Spawn priority, strongest campaign specialists first. Stage pools filter this

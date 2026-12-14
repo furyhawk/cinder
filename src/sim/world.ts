@@ -36,6 +36,11 @@ import slagmaw from '../data/boss.slagmaw.json';
 import obsidianSeraph from '../data/boss.obsidian_seraph.json';
 import cinderSovereign from '../data/boss.cinder_sovereign.json';
 import stageData from '../data/stages.json';
+import difficultyData from '../data/difficulty.json';
+import enemiesData from '../data/enemies.json';
+import upgradesData from '../data/upgrades.json';
+import wavesData from '../data/waves.foundry.json';
+import tuningData from '../data/tuning.json';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -65,21 +70,31 @@ export interface UpgradeAxisDefinition {
   description: string;
 }
 
-export const UPGRADE_AXIS_DEFINITIONS: readonly UpgradeAxisDefinition[] = [
-  { axis: 'speed', label: 'SPEED', description: '+20 move speed' },
-  { axis: 'shields', label: 'SHIELDS', description: '+25 max HP and repair' },
-  { axis: 'missiles', label: 'MISSILES', description: '+10 missile damage, +1 missile' },
-  { axis: 'blaster', label: 'BLASTER', description: '+1.25 shots/sec, +6 damage' },
-  { axis: 'surge', label: 'SURGE', description: '+12 surge damage, +25 dash' },
-];
+interface UpgradeAxisData {
+  id: string;
+  axis: UpgradeAxis;
+  label: string;
+  description: string;
+  cost: number;
+  costStep: number;
+}
 
-const UPGRADE_AXIS_COST: Record<UpgradeAxis, { base: number; step: number }> = {
-  speed: { base: 6, step: 2 },
-  shields: { base: 7, step: 2 },
-  missiles: { base: 8, step: 2 },
-  blaster: { base: 9, step: 2 },
-  surge: { base: 10, step: 2 },
-};
+const UPGRADE_AXES_DATA = upgradesData as unknown as readonly UpgradeAxisData[];
+
+export const UPGRADE_AXIS_DEFINITIONS: readonly UpgradeAxisDefinition[] = UPGRADE_AXES_DATA.map(
+  (upgrade) => ({
+    axis: upgrade.axis,
+    label: upgrade.label.toUpperCase(),
+    description: upgrade.description,
+  }),
+);
+
+const UPGRADE_AXIS_COST: Record<UpgradeAxis, { base: number; step: number }> = Object.fromEntries(
+  UPGRADE_AXES_DATA.map((upgrade) => [
+    upgrade.axis,
+    { base: upgrade.cost, step: upgrade.costStep },
+  ]),
+) as Record<UpgradeAxis, { base: number; step: number }>;
 
 export function upgradeAxisCost(axis: UpgradeAxis, level: number): number {
   const cost = UPGRADE_AXIS_COST[axis];
@@ -361,9 +376,24 @@ export interface World {
   restart(): void;
 }
 
+const TUNING = tuningData as unknown as {
+  tickRateHz: number;
+  playerMoveSpeed: number;
+  playerRadius: number;
+  surgeDurationMs: number;
+  surgeIFramesMs: number;
+  surgeCooldownMs: number;
+  surgeDamage: number;
+  primaryFireRate: number;
+  playerProjectileSpeed: number;
+  arenaMutationIntervalSeconds: number;
+  arenaTelegraphMs: number;
+  maxLiveEntities: number;
+};
+
 const ARENA_WIDTH = 1280;
 const ARENA_HEIGHT = 720;
-const TICK_MS = 1000 / 60;
+const TICK_MS = 1000 / TUNING.tickRateHz;
 export const BOSS_SPAWN_X = ARENA_WIDTH / 2;
 export const BOSS_SPAWN_Y = 210;
 export const BOSS_WARNING_DURATION_MS = 5000;
@@ -372,11 +402,11 @@ export const WAVE_BREATHING_ROOM_MS = 4500;
 export const MINI_WAVES_PER_WAVE = 3;
 /** Short beat between mini-waves so each new group gets a readable entrance. */
 export const MINI_WAVE_BREAK_MS = 300;
-const DEFAULT_ARENA_INTERVAL_MS = 22000;
-const DEFAULT_ARENA_TELEGRAPH_MS = 1200;
+const DEFAULT_ARENA_INTERVAL_MS = TUNING.arenaMutationIntervalSeconds * 1000;
+const DEFAULT_ARENA_TELEGRAPH_MS = TUNING.arenaTelegraphMs;
 const DEFAULT_ARENA_MIN_RADIUS = 160;
 const RELOCATION_IFRAME_MS = 45;
-const MAX_ENEMIES = 900;
+const MAX_ENEMIES = TUNING.maxLiveEntities;
 const MAX_PROJECTILES = 1800;
 const PROJECTILE_LIFE_MS = 2400;
 export const ENEMY_SPAWN_WARNING_MS = 600;
@@ -392,33 +422,71 @@ const BOSS_SPECS_BY_ID: Record<string, BossSpec> = {
   cinder_sovereign: cinderSovereign as unknown as BossSpec,
 };
 
-const difficultyConfig: Record<Difficulty, { hp: number; spawnRate: number; enemyMod: number }> = {
-  easy: { hp: 1.1, spawnRate: 1.1, enemyMod: 0.9 },
-  normal: { hp: 1, spawnRate: 1, enemyMod: 1 },
-  hard: { hp: 1.2, spawnRate: 1.2, enemyMod: 1.2 },
-};
+export interface DifficultyModifiers {
+  enemyHpMul: number;
+  enemyProjectileSpeedMul: number;
+  enemySpawnBudgetMul: number;
+  telegraphMul: number;
+  enemySpeedMul: number;
+}
 
-const enemyDefinitions: Record<EnemyType, { radius: number; hp: number; speed: number; damage: number; fireRate: number }> = {
-  drone: { radius: 12, hp: 18, speed: 120, damage: 12, fireRate: 0 },
-  runner: { radius: 11, hp: 15, speed: 200, damage: 10, fireRate: 0 },
-  orbiter: { radius: 13, hp: 22, speed: 150, damage: 12, fireRate: 0 },
-  turret: { radius: 14, hp: 24, speed: 0, damage: 10, fireRate: 1.25 },
-  spinner: { radius: 15, hp: 32, speed: 90, damage: 14, fireRate: 1.6 },
-  charger: { radius: 16, hp: 28, speed: 110, damage: 18, fireRate: 0 },
-  splitter: { radius: 18, hp: 26, speed: 100, damage: 12, fireRate: 0 },
-  lancer: { radius: 14, hp: 20, speed: 170, damage: 14, fireRate: 1.1 },
-  weaver: { radius: 13, hp: 18, speed: 165, damage: 11, fireRate: 0 },
-  bomber: { radius: 19, hp: 42, speed: 95, damage: 20, fireRate: 0.48 },
-  sentinel: { radius: 18, hp: 46, speed: 70, damage: 15, fireRate: 0.56 },
-  mortar: { radius: 20, hp: 40, speed: 45, damage: 16, fireRate: 0.42 },
-  juggernaut: { radius: 25, hp: 90, speed: 60, damage: 24, fireRate: 0.45 },
-  brute: { radius: 27, hp: 130, speed: 50, damage: 26, fireRate: 0.43 },
-  archer: { radius: 14, hp: 32, speed: 140, damage: 12, fireRate: 0.83 },
-  shade: { radius: 15, hp: 36, speed: 190, damage: 15, fireRate: 0.67 },
-  prism: { radius: 20, hp: 65, speed: 40, damage: 18, fireRate: 0.56 },
-  marauder: { radius: 18, hp: 55, speed: 175, damage: 18, fireRate: 0.63 },
-  voidling: { radius: 21, hp: 70, speed: 90, damage: 20, fireRate: 0.53 },
-};
+/** Authored difficulty multipliers shared by runtime scaling and tests. */
+export const DIFFICULTY_MODIFIERS: Readonly<Record<Difficulty, DifficultyModifiers>> =
+  difficultyData as unknown as Record<Difficulty, DifficultyModifiers>;
+
+export function difficultyModifiersFor(difficulty: Difficulty): DifficultyModifiers {
+  return { ...DIFFICULTY_MODIFIERS[difficulty] };
+}
+
+interface EnemyData {
+  id: EnemyType;
+  hp: number;
+  radius: number;
+  speed: number;
+  contactDamage: number;
+  fire?: {
+    intervalMs: number;
+    projectileSpeed: number;
+    projectileDamage: number;
+  };
+}
+
+interface EnemyDefinition {
+  radius: number;
+  hp: number;
+  speed: number;
+  damage: number;
+  fireRate: number;
+  projectileSpeed: number;
+  projectileDamage: number;
+}
+
+const ENEMY_DATA = enemiesData as unknown as readonly EnemyData[];
+const enemyDefinitions = Object.fromEntries(
+  ENEMY_DATA.map((enemy) => [
+    enemy.id,
+    {
+      radius: enemy.radius,
+      hp: enemy.hp,
+      speed: enemy.speed,
+      damage: enemy.contactDamage,
+      fireRate: enemy.fire ? 1000 / enemy.fire.intervalMs : 0,
+      projectileSpeed: enemy.fire?.projectileSpeed ?? 0,
+      projectileDamage: enemy.fire?.projectileDamage ?? 0,
+    },
+  ]),
+) as Record<EnemyType, EnemyDefinition>;
+
+interface WaveData {
+  id: string;
+  threatBudget: number;
+  restAfterMs?: number;
+}
+
+const WAVE_DATA = (wavesData as unknown as readonly WaveData[]).filter(
+  (wave) => !wave.id.includes('boss'),
+);
+
 
 export function createInputFrame(
   tick: number,
@@ -492,7 +560,6 @@ function stableStringify(value: unknown): string {
 }
 
 function createInitialState(seed: string, difficulty: Difficulty, layouts: ArenaLayout[]): WorldState {
-  const config = difficultyConfig[difficulty];
   return {
     tick: 0,
     seed,
@@ -524,20 +591,20 @@ function createInitialState(seed: string, difficulty: Difficulty, layouts: Arena
       y: ARENA_HEIGHT / 2,
       vx: 0,
       vy: 0,
-      radius: 12,
-      hp: 100 * config.hp,
-      maxHp: 100 * config.hp,
-      moveSpeed: 220,
+      radius: TUNING.playerRadius,
+      hp: 100,
+      maxHp: 100,
+      moveSpeed: TUNING.playerMoveSpeed,
       fireCooldown: 0,
-      shotRate: 8.5,
-      projectileSpeed: 900,
+      shotRate: TUNING.primaryFireRate,
+      projectileSpeed: TUNING.playerProjectileSpeed,
       projectileDamage: 22,
       aimX: 1,
       aimY: 0,
       invuln: 0,
       surgeCooldown: 0,
       surgeTimer: 0,
-      surgeDamage: 24,
+      surgeDamage: TUNING.surgeDamage,
       surgeDistance: 110,
       shield: 0,
       deck: 'bulwark',
@@ -598,17 +665,40 @@ function spawnProjectile(
     state.projectiles.splice(0, state.projectiles.length - MAX_PROJECTILES + 1);
   }
   const length = Math.hypot(directionX, directionY) || 1;
+  const speedMultiplier =
+    owner === 'player' ? 1 : DIFFICULTY_MODIFIERS[state.difficulty].enemyProjectileSpeedMul;
+  const scaledSpeed = speed * speedMultiplier;
   state.projectiles.push({
     x,
     y,
-    vx: (directionX / length) * speed,
-    vy: (directionY / length) * speed,
+    vx: (directionX / length) * scaledSpeed,
+    vy: (directionY / length) * scaledSpeed,
     radius,
     damage,
     life: PROJECTILE_LIFE_MS,
     owner,
     kind,
   });
+}
+
+function fireEnemyProjectile(
+  state: WorldState,
+  enemy: EnemyState,
+  angle: number,
+  radius: number,
+): void {
+  const def = enemyDefinitions[enemy.kind];
+  spawnProjectile(
+    state,
+    enemy.x,
+    enemy.y,
+    Math.cos(angle),
+    Math.sin(angle),
+    def.projectileSpeed,
+    def.projectileDamage,
+    'enemy',
+    radius,
+  );
 }
 
 function createEnemy(
@@ -624,6 +714,8 @@ function createEnemy(
     'spawn',
   );
   const def = enemyDefinitions[type];
+  const modifiers = DIFFICULTY_MODIFIERS[state.difficulty];
+  const scaledHp = def.hp * modifiers.enemyHpMul;
   return {
     id: state.tick * 100 + spawnIndex + 1,
     kind: type,
@@ -632,9 +724,9 @@ function createEnemy(
     vx: 0,
     vy: 0,
     radius: def.radius,
-    hp: def.hp * difficultyConfig[state.difficulty].hp,
-    maxHp: def.hp * difficultyConfig[state.difficulty].hp,
-    speed: def.speed * difficultyConfig[state.difficulty].enemyMod,
+    hp: scaledHp,
+    maxHp: scaledHp,
+    speed: def.speed * modifiers.enemySpeedMul,
     contactDamage: def.damage,
     fireCooldown: rng.nextInt(0, 120),
     seed: rng.nextInt(0, 999999),
@@ -663,8 +755,33 @@ function interiorSpawnPoints(polygon: Point[], clearance: number): Array<{ x: nu
   return [{ x: fallback[0], y: fallback[1] }];
 }
 
-function waveThreatBudget(waveNumber: number): number {
-  return clamp(2 + waveNumber * 4, 6, 34);
+function waveThreatBudget(waveNumber: number, difficulty: Difficulty): number {
+  const authored = WAVE_DATA[Math.max(0, waveNumber - 1)]?.threatBudget;
+  const base = authored ?? clamp(2 + waveNumber * 4, 6, 34);
+  const multiplier = DIFFICULTY_MODIFIERS[difficulty].enemySpawnBudgetMul;
+  return Math.max(1, Math.round(base * multiplier));
+}
+
+/** Authored threat budget for a global wave on a given difficulty. */
+export function waveThreatBudgetForDifficulty(
+  waveNumber: number,
+  difficulty: Difficulty = 'normal',
+): number {
+  return waveThreatBudget(waveNumber, difficulty);
+}
+
+/** Delay between wave-start checks; scales directly with the spawn budget. */
+export function enemySpawnIntervalMsFor(
+  waveNumber: number,
+  difficulty: Difficulty = 'normal',
+): number {
+  const base = 1000 / (waveNumber * 0.55 + 1.2);
+  const multiplier = Math.max(0.1, DIFFICULTY_MODIFIERS[difficulty].enemySpawnBudgetMul);
+  return base / multiplier;
+}
+
+function authoredWaveRestAfterMs(waveNumber: number): number {
+  return WAVE_DATA[Math.max(0, waveNumber - 1)]?.restAfterMs ?? WAVE_BREATHING_ROOM_MS;
 }
 
 /**
@@ -744,10 +861,13 @@ function beginWave(
   events: SimEvent[],
 ): void {
   const budgets = splitWaveThreatBudget(
-    waveThreatBudget(waveNumber),
+    waveThreatBudget(waveNumber, state.difficulty),
     miniWavesPerWave,
   );
+  const stage = state.stage ?? 1;
   state.activeWave = waveNumber;
+  state.stageWave = waveNumber - firstWaveForStage(stage) + 1;
+  state.stageWaveTotal = stageDefinitionFor(stage).waveCount;
   state.stageAwaitingFirstWave = false;
   state.miniWave = 1;
   state.miniWaveTotal = budgets.length;
@@ -1107,10 +1227,9 @@ function bossSpecForRuntime(boss: BossRuntimeState): BossSpec {
 function launchBoss(state: WorldState): void {
   const stage = state.stage ?? 1;
   const spec = bossSpecForStage(stage, state.difficulty, state.wave);
-  const hpScale = 1
-    + Math.max(0, state.wave - 5) * 0.12
-    + (state.difficulty === 'hard' ? 0.1 : 0)
-    + Math.max(0, stage - 1) * 0.25;
+  const difficulty = DIFFICULTY_MODIFIERS[state.difficulty];
+  const hpScale =
+    (1 + Math.max(0, stage - 1) * 0.25) * difficulty.enemyHpMul;
   const runtime = createBossRuntime(spec, {
     x: BOSS_SPAWN_X,
     y: BOSS_SPAWN_Y,
@@ -1249,11 +1368,14 @@ export function createWorld(
   options: WorldOptions = {},
 ): World {
   const layouts = options.layouts && options.layouts.length > 0 ? options.layouts : foundryLayouts;
+  const difficultyModifiers = DIFFICULTY_MODIFIERS[difficulty];
   const arenaIntervalMs = options.arenaIntervalMs ?? DEFAULT_ARENA_INTERVAL_MS;
-  const arenaTelegraphMs = options.arenaTelegraphMs ?? DEFAULT_ARENA_TELEGRAPH_MS;
+  const arenaTelegraphMs =
+    options.arenaTelegraphMs ?? DEFAULT_ARENA_TELEGRAPH_MS * difficultyModifiers.telegraphMul;
   const arenaMinRadius = options.arenaMinRadius ?? DEFAULT_ARENA_MIN_RADIUS;
-  const bossWarningDurationMs = options.bossWarningMs ?? BOSS_WARNING_DURATION_MS;
-  const waveBreakDurationMs = options.waveBreakMs ?? WAVE_BREATHING_ROOM_MS;
+  const bossWarningDurationMs =
+    options.bossWarningMs ?? BOSS_WARNING_DURATION_MS * difficultyModifiers.telegraphMul;
+  const waveBreakOverrideMs = options.waveBreakMs;
   const miniWaveBreakDurationMs = options.miniWaveBreakMs ?? MINI_WAVE_BREAK_MS;
   const stageTransitionDurationMs = Math.max(
     0,
@@ -1264,10 +1386,12 @@ export function createWorld(
     Math.floor(options.miniWavesPerWave ?? MINI_WAVES_PER_WAVE),
   );
   const state = createInitialState(seed, difficulty, layouts);
+  let deckConfigured = false;
 
   const applyUpgrade = (id: UpgradeAxis): void => {
+    if (!UPGRADE_AXES.includes(id)) return;
     const cost = upgradeAxisCost(id, state.axisLevels[id]);
-    if (!UPGRADE_AXES.includes(id) || state.xp < cost) return;
+    if (state.xp < cost) return;
 
     state.xp = Math.max(0, state.xp - cost);
     grantAxisLevel(state, id);
@@ -1384,9 +1508,12 @@ export function createWorld(
       player.vx = 0;
       player.vy = 0;
 
-      player.surgeTimer = 140;
-      player.surgeCooldown = Math.max(120, 420 * (1 + state.cardEffects.surgeCooldownMul));
-      player.invuln = 140;
+      player.surgeTimer = TUNING.surgeDurationMs;
+      player.surgeCooldown = Math.max(
+        120,
+        TUNING.surgeCooldownMs * (1 + state.cardEffects.surgeCooldownMul),
+      );
+      player.invuln = TUNING.surgeIFramesMs;
       player.surgeBufferMs = 0;
       if (state.cardEffects.healOnSurge > 0) {
         player.hp = Math.min(player.maxHp, player.hp + state.cardEffects.healOnSurge);
@@ -1506,7 +1633,7 @@ export function createWorld(
       }
     }
 
-    const spawnEveryMs = 1000 * (1 / (state.wave * 0.55 + 1.2)) * (1 / difficultyConfig[state.difficulty].spawnRate);
+    const spawnEveryMs = enemySpawnIntervalMsFor(state.wave, state.difficulty);
     if (state.bossWarningMs > 0) {
       state.bossWarningMs = Math.max(0, state.bossWarningMs - TICK_MS);
       if (state.bossWarningMs <= 0) {
@@ -1544,16 +1671,15 @@ export function createWorld(
       } else {
         const stage = state.stage ?? 1;
         const definition = stageDefinitionFor(stage);
-        const stageWave =
-          state.stageWave ?? (state.wave - firstWaveForStage(stage) + 1);
-        const legacyStageOneBossReady = stage === 1 && state.wave >= 5;
-        if (stageWave > definition.waveCount || legacyStageOneBossReady) {
+        const stageFirstWave = firstWaveForStage(stage);
+        const nextStageWave = state.wave - stageFirstWave + 1;
+        const forcedBossReady = (state.stageWave ?? 0) > definition.waveCount;
+        if (nextStageWave > definition.waveCount || forcedBossReady) {
           beginBossWarning(state, bossWarningDurationMs, events);
           state.waveTimer = 0;
         } else {
           beginWave(state, state.wave, arenaPolygon, miniWavesPerWave, events);
           state.wave += 1;
-          state.stageWave = stageWave + 1;
           state.stageWaveTotal = definition.waveCount;
           state.waveTimer = 0;
           state.waveBreakTotalMs = 0;
@@ -1666,17 +1792,38 @@ export function createWorld(
       projectile.y += projectile.vy * (TICK_MS / 1000);
       projectile.life -= TICK_MS;
 
-      if (
-        projectile.owner === 'player' &&
-        state.boss &&
-        state.boss.active &&
-        distanceSquared(projectile.x, projectile.y, state.boss.x, state.boss.y) <= (projectile.radius + state.boss.radius) ** 2
-      ) {
+      let bossTargetModuleId: string | null | undefined;
+      if (projectile.owner === 'player' && state.boss && state.boss.active) {
+        for (const module of state.boss.modules) {
+          if (!module.exposed || module.destroyed) continue;
+          const moduleX = state.boss.x + module.offsetX;
+          const moduleY = state.boss.y + module.offsetY;
+          if (
+            distanceSquared(projectile.x, projectile.y, moduleX, moduleY) <=
+            (projectile.radius + module.radius) ** 2
+          ) {
+            bossTargetModuleId = module.id;
+            break;
+          }
+        }
+        if (bossTargetModuleId === undefined) {
+          if (
+            distanceSquared(projectile.x, projectile.y, state.boss.x, state.boss.y) <=
+            (projectile.radius + state.boss.radius) ** 2
+          ) {
+            // Explicit core hit: never silently redirect to a distant exposed module.
+            bossTargetModuleId = null;
+          }
+        }
+      }
+
+      if (bossTargetModuleId !== undefined && state.boss) {
         const bossHit = damageBossRuntime(
           state.boss,
           projectile.damage * (1 + state.cardEffects.bossDamageMul),
           projectile.x,
           projectile.y,
+          { targetModuleId: bossTargetModuleId },
         );
         state.boss = { active: true, ...bossHit.state };
         state.projectiles.splice(index, 1);
@@ -1709,6 +1856,7 @@ export function createWorld(
       }
 
       if (projectile.owner === 'player') {
+        let projectileHitEnemy = false;
         for (let enemyIndex = 0; enemyIndex < state.enemies.length; enemyIndex += 1) {
           const enemy = state.enemies[enemyIndex];
           if (distanceSquared(projectile.x, projectile.y, enemy.x, enemy.y) <= (projectile.radius + enemy.radius) ** 2) {
@@ -1746,9 +1894,14 @@ export function createWorld(
                 }
               }
             }
-            index -= 1;
+            projectileHitEnemy = true;
             break;
           }
+        }
+        if (projectileHitEnemy) {
+          // The projectile was removed by the hit; do not run expiry removal.
+          index -= 1;
+          continue;
         }
       } else if (
         player.invuln <= 0 &&
@@ -1789,12 +1942,6 @@ export function createWorld(
         continue;
       }
 
-      const dx = player.x - enemy.x;
-      const dy = player.y - enemy.y;
-      const distance = Math.hypot(dx, dy) || 1;
-      const dirX = dx / distance;
-      const dirY = dy / distance;
-
       const behaviour = stepEnemyBehaviour({
         kind: enemy.kind,
         x: enemy.x,
@@ -1814,14 +1961,32 @@ export function createWorld(
       enemy.x = enemyPosition.x;
       enemy.y = enemyPosition.y;
 
+      // All attack and contact decisions use the resolved post-movement position.
+      const dx = player.x - enemy.x;
+      const dy = player.y - enemy.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const aimAngle = Math.atan2(dy, dx);
+      const def = enemyDefinitions[enemy.kind];
+      const resetFire = (): void => {
+        enemy.fireCooldown = def.fireRate > 0 ? 1000 / def.fireRate : Number.POSITIVE_INFINITY;
+      };
+
       if (enemy.kind === 'turret' || enemy.kind === 'lancer') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 460) {
-          const shot = normalize(player.x - enemy.x, player.y - enemy.y);
-          const speed = enemy.kind === 'lancer' ? 420 : 220;
-          const damage = enemy.kind === 'lancer' ? 14 : 10;
-          spawnProjectile(state, enemy.x, enemy.y, shot.x, shot.y, speed, damage, 'enemy', 4);
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          fireEnemyProjectile(state, enemy, aimAngle, 4);
+          resetFire();
+        }
+      }
+
+      if (enemy.kind === 'spinner') {
+        enemy.fireCooldown -= TICK_MS;
+        if (enemy.fireCooldown <= 0 && distance < 520) {
+          for (let burst = 0; burst < 8; burst += 1) {
+            const angle = (Math.PI * 2 * burst) / 8 + state.tick * 0.02;
+            fireEnemyProjectile(state, enemy, angle, 5);
+          }
+          resetFire();
         }
       }
 
@@ -1830,63 +1995,29 @@ export function createWorld(
         if (enemy.fireCooldown <= 0 && distance < 360) {
           for (let burst = 0; burst < 8; burst += 1) {
             const angle = (Math.PI * 2 * burst) / 8 + state.tick * 0.02;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              190,
-              11,
-              'enemy',
-              5,
-            );
+            fireEnemyProjectile(state, enemy, angle, 5);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
       if (enemy.kind === 'sentinel') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 520) {
-          const aimAngle = Math.atan2(dy, dx);
           for (let spread = -1; spread <= 1; spread += 1) {
-            const angle = aimAngle + spread * 0.14;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              260,
-              12,
-              'enemy',
-              4,
-            );
+            fireEnemyProjectile(state, enemy, aimAngle + spread * 0.14, 4);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
       if (enemy.kind === 'mortar') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 620) {
-          const aimAngle = Math.atan2(dy, dx);
           for (let spread = -1; spread <= 1; spread += 1) {
-            const angle = aimAngle + spread * 0.2;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              180,
-              14,
-              'enemy',
-              6,
-            );
+            fireEnemyProjectile(state, enemy, aimAngle + spread * 0.2, 6);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
@@ -1895,19 +2026,9 @@ export function createWorld(
         if (enemy.fireCooldown <= 0 && distance < 360) {
           for (let burst = 0; burst < 10; burst += 1) {
             const angle = (Math.PI * 2 * burst) / 10 + state.tick * 0.015;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              180,
-              13,
-              'enemy',
-              5,
-            );
+            fireEnemyProjectile(state, enemy, angle, 5);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
@@ -1916,94 +2037,49 @@ export function createWorld(
         if (enemy.fireCooldown <= 0 && distance < 380) {
           for (let burst = 0; burst < 12; burst += 1) {
             const angle = (Math.PI * 2 * burst) / 12 + state.tick * 0.012;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              170,
-              15,
-              'enemy',
-              6,
-            );
+            fireEnemyProjectile(state, enemy, angle, 6);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
       if (enemy.kind === 'archer') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 600) {
-          const aimAngle = Math.atan2(dy, dx);
           for (let spread = -1; spread <= 1; spread += 2) {
-            const angle = aimAngle + spread * 0.035;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              420,
-              15,
-              'enemy',
-              3,
-            );
+            fireEnemyProjectile(state, enemy, aimAngle + spread * 0.035, 3);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
       if (enemy.kind === 'shade') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 440) {
-          const shot = normalize(player.x - enemy.x, player.y - enemy.y);
-          spawnProjectile(state, enemy.x, enemy.y, shot.x, shot.y, 330, 13, 'enemy', 4);
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          fireEnemyProjectile(state, enemy, aimAngle, 4);
+          resetFire();
         }
       }
 
       if (enemy.kind === 'prism') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 560) {
-          const baseAngle = Math.atan2(dy, dx) + state.tick * 0.01;
+          const baseAngle = aimAngle + state.tick * 0.01;
           for (let burst = 0; burst < 4; burst += 1) {
             const angle = baseAngle + (Math.PI * 2 * burst) / 4;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              240,
-              14,
-              'enemy',
-              5,
-            );
+            fireEnemyProjectile(state, enemy, angle, 5);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
       if (enemy.kind === 'marauder') {
         enemy.fireCooldown -= TICK_MS;
         if (enemy.fireCooldown <= 0 && distance < 340) {
-          const aimAngle = Math.atan2(dy, dx);
           for (let spread = -2; spread <= 2; spread += 1) {
-            const angle = aimAngle + spread * 0.11;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              300,
-              13,
-              'enemy',
-              4,
-            );
+            fireEnemyProjectile(state, enemy, aimAngle + spread * 0.11, 4);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
+          resetFire();
         }
       }
 
@@ -2012,26 +2088,9 @@ export function createWorld(
         if (enemy.fireCooldown <= 0 && distance < 540) {
           for (let burst = 0; burst < 6; burst += 1) {
             const angle = (Math.PI * 2 * burst) / 6 + state.tick * 0.018;
-            spawnProjectile(
-              state,
-              enemy.x,
-              enemy.y,
-              Math.cos(angle),
-              Math.sin(angle),
-              250,
-              15,
-              'enemy',
-              5,
-            );
+            fireEnemyProjectile(state, enemy, angle, 5);
           }
-          enemy.fireCooldown = 1000 / enemyDefinitions[enemy.kind].fireRate;
-        }
-      }
-
-      if (enemy.kind === 'charger') {
-        if (distance < 220) {
-          enemy.x += dirX * enemy.speed * 1.5 * (TICK_MS / 1000);
-          enemy.y += dirY * enemy.speed * 1.5 * (TICK_MS / 1000);
+          resetFire();
         }
       }
 
@@ -2151,31 +2210,17 @@ export function createWorld(
           },
         });
       } else {
-        state.waveBreakMs = waveBreakDurationMs;
-        state.waveBreakTotalMs = waveBreakDurationMs;
+        const breakDuration =
+          waveBreakOverrideMs ?? authoredWaveRestAfterMs(state.activeWave ?? state.wave);
+        state.waveBreakMs = breakDuration;
+        state.waveBreakTotalMs = breakDuration;
         state.waveTimer = 0;
         events.push({
           type: 'wave_break',
           tick: state.tick,
-          data: { phase: 'started', durationMs: waveBreakDurationMs, nextWave: state.wave },
+          data: { phase: 'started', durationMs: breakDuration, nextWave: state.wave },
         });
       }
-    }
-
-    if (
-      state.tick % 120 === 0 &&
-      state.status === 'playing' &&
-      (state.stage ?? 1) === 1 &&
-      state.boss === null &&
-      state.bossWarningMs <= 0 &&
-      state.waveBreakMs === null &&
-      (state.miniWaveBreakMs ?? null) === null &&
-      (state.stageTransitionMs ?? 0) <= 0 &&
-      !hasPendingMiniWaves(state) &&
-      state.enemies.length === 0 &&
-      (state.wave - 1) >= 5
-    ) {
-      state.wave += 1;
     }
 
     return events;
@@ -2186,6 +2231,7 @@ export function createWorld(
     const fresh = createInitialState(nextSeed, difficulty, layouts);
     Object.assign(state, fresh);
     state.rng = 0;
+    deckConfigured = false;
   };
 
   return {
@@ -2206,6 +2252,9 @@ export function createWorld(
       return true;
     },
     setDeck(deck: 'bulwark' | 'tempest') {
+      // The card/deck system is shelved; keep the contract safe to call once.
+      if (deckConfigured) return;
+      deckConfigured = true;
       state.player.deck = deck;
       if (deck === 'bulwark') {
         state.player.maxHp += 20;

@@ -55,3 +55,44 @@ describe('wave progression after early kills', () => {
     expect(world.state.enemies.length).toBeGreaterThan(0);
   });
 });
+
+describe('projectile removal safety', () => {
+  it('removes a projectile once when it hits an enemy on its expiry tick', () => {
+    const world = createWorld('projectile-expiry-hit', 'normal');
+    world.state.enemies.length = 0;
+    const target = targetAt(world.state.player.x + 60, world.state.player.y);
+    target.hp = 100;
+    target.maxHp = 100;
+    world.state.enemies.push(target);
+    world.state.projectiles.push(
+      {
+        x: 100,
+        y: 100,
+        vx: 0,
+        vy: 0,
+        radius: 5,
+        damage: 22,
+        life: 1000,
+        owner: 'player',
+        kind: 'blaster',
+      },
+      {
+        x: target.x,
+        y: target.y,
+        vx: 0,
+        vy: 0,
+        radius: 5,
+        damage: 22,
+        life: 10,
+        owner: 'player',
+        kind: 'blaster',
+      },
+    );
+
+    expect(() => world.step(createInputFrame(0))).not.toThrow();
+
+    expect(world.state.enemies[0]?.hp).toBe(78);
+    expect(world.state.projectiles).toHaveLength(1);
+    expect(world.state.projectiles[0]?.x).toBe(100);
+  });
+});

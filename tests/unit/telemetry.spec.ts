@@ -128,3 +128,22 @@ describe('telemetry session', () => {
     expect(deaths[0]).toContain('"causeKind":"projectile"');
   });
 });
+
+describe('telemetry run retention', () => {
+  it('clears records on a new run and labels events with the active wave', () => {
+    const telemetry = new TelemetrySession('run-one', 'build-test');
+    const world = worldFixture();
+    world.activeWave = 3;
+    telemetry.emitRunStart(world);
+    telemetry.emitSimEvents(world, [
+      { type: 'powerup_collected', tick: 1, data: { powerUp: 'speed' } },
+    ]);
+
+    expect(telemetry.exportNdjson()).toContain('"waveId":"wave_03"');
+
+    telemetry.beginRun('run-two');
+    expect(telemetry.exportNdjson()).toBe('');
+    telemetry.emit('run_start');
+    expect(telemetry.exportNdjson()).toContain('"runId":"run-two"');
+  });
+});

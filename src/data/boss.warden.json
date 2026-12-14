@@ -3,17 +3,80 @@
   "generation": 1,
   "coreHp": 2400,
   "modules": [
-    { "id": "core", "offset": [0, 0], "radius": 24, "hp": 2200 },
-    { "id": "left_arm", "offset": [-52, 12], "radius": 16, "hp": 1100, "exposesDuringPattern": "sweep_fan" },
-    { "id": "right_arm", "offset": [52, 12], "radius": 16, "hp": 1100, "exposesDuringPattern": "aimed_volley" },
-    { "id": "reactor", "offset": [0, -46], "radius": 18, "hp": 1400, "exposesDuringPattern": "arena_slam" }
+    {
+      "id": "core",
+      "offset": [
+        0,
+        0
+      ],
+      "radius": 24,
+      "hp": 2200
+    },
+    {
+      "id": "left_arm",
+      "offset": [
+        -52,
+        12
+      ],
+      "radius": 16,
+      "hp": 1100,
+      "exposesDuringPattern": "sweep_fan"
+    },
+    {
+      "id": "right_arm",
+      "offset": [
+        52,
+        12
+      ],
+      "radius": 16,
+      "hp": 1100,
+      "exposesDuringPattern": "aimed_volley"
+    },
+    {
+      "id": "reactor",
+      "offset": [
+        0,
+        -46
+      ],
+      "radius": 18,
+      "hp": 1400,
+      "exposesDuringPattern": "arena_slam"
+    },
+    {
+      "id": "ring_coil",
+      "offset": [
+        34,
+        40
+      ],
+      "radius": 15,
+      "hp": 900,
+      "exposesDuringPattern": "ring_burst"
+    },
+    {
+      "id": "spiral_lens",
+      "offset": [
+        -34,
+        40
+      ],
+      "radius": 14,
+      "hp": 950,
+      "exposesDuringPattern": "spiral_arm"
+    }
   ],
   "patterns": [
     {
       "id": "sweep_fan",
       "durationMs": 2200,
       "telegraphMs": 900,
-      "projectiles": [{ "count": 7, "speed": 260, "spreadDeg": 95, "pattern": "fan", "damage": 14 }],
+      "projectiles": [
+        {
+          "count": 7,
+          "speed": 260,
+          "spreadDeg": 95,
+          "pattern": "fan",
+          "damage": 14
+        }
+      ],
       "vulnerableWindowMs": 1000,
       "movement": "drift"
     },
@@ -21,7 +84,15 @@
       "id": "ring_burst",
       "durationMs": 2000,
       "telegraphMs": 850,
-      "projectiles": [{ "count": 14, "speed": 220, "spreadDeg": 360, "pattern": "ring", "damage": 14 }],
+      "projectiles": [
+        {
+          "count": 14,
+          "speed": 220,
+          "spreadDeg": 360,
+          "pattern": "ring",
+          "damage": 14
+        }
+      ],
       "vulnerableWindowMs": 900,
       "movement": "stationary"
     },
@@ -29,7 +100,15 @@
       "id": "spiral_arm",
       "durationMs": 2300,
       "telegraphMs": 900,
-      "projectiles": [{ "count": 20, "speed": 240, "spreadDeg": 240, "pattern": "spiral", "damage": 13 }],
+      "projectiles": [
+        {
+          "count": 20,
+          "speed": 240,
+          "spreadDeg": 240,
+          "pattern": "spiral",
+          "damage": 13
+        }
+      ],
       "vulnerableWindowMs": 700,
       "movement": "drift"
     },
@@ -37,7 +116,15 @@
       "id": "aimed_volley",
       "durationMs": 2100,
       "telegraphMs": 850,
-      "projectiles": [{ "count": 5, "speed": 320, "spreadDeg": 40, "pattern": "aimed", "damage": 16 }],
+      "projectiles": [
+        {
+          "count": 5,
+          "speed": 320,
+          "spreadDeg": 40,
+          "pattern": "aimed",
+          "damage": 16
+        }
+      ],
       "vulnerableWindowMs": 850,
       "movement": "reposition"
     },
@@ -45,11 +132,22 @@
       "id": "arena_slam",
       "durationMs": 2400,
       "telegraphMs": 950,
-      "projectiles": [{ "count": 12, "speed": 280, "spreadDeg": 360, "pattern": "ring", "damage": 15 }],
+      "projectiles": [
+        {
+          "count": 12,
+          "speed": 280,
+          "spreadDeg": 360,
+          "pattern": "ring",
+          "damage": 15
+        }
+      ],
       "vulnerableWindowMs": 1000,
       "movement": "stationary"
     }
   ],
-  "phaseThresholds": [0.75, 0.5, 0.25],
-  "arenaLock": "foundry_cross"
+  "phaseThresholds": [
+    0.75,
+    0.5,
+    0.25
+  ]
 }

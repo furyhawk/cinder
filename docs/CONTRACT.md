@@ -1,17 +1,37 @@
-## 1. Operating contract — read this first
+# Cinder Operating Contract
 
-This document is written to be executed, not interpreted. Three rules govern how you use it.
+## Current scope
 
-**Rule 1 — The plan is ordered, not suggestive.** Workstreams are numbered `W0`–`W9`. Do not begin a workstream until every item in its *Depends on* row is at status `done` in `status.json`. If you believe an ordering is wrong, record the objection in your handoff and proceed with the specified order.
+- Deterministic browser twin-stick shooter running on a fixed 60 Hz simulation.
+- Five-stage campaign: Foundry, Forge Core, Slag Works, Obsidian Vault, and
+  Crucible Spire, each with a dedicated boss (Warden, Forgeheart, Slagmaw,
+  Obsidian Seraph, Cinder Sovereign).
+- Five fixed upgrade axes: Speed, Shields, Missiles, Blaster, and Surge.
+- Easy, normal, and hard difficulty tiers sourced from `src/data/difficulty.json`.
+- The card/deck offer system is shelved; `setDeck` remains only as a guarded
+  compatibility hook.
+- Input-driven fixed-step simulation with replay hashing and soak tooling.
+- Local-only telemetry with per-run record retention and a browser storage sink.
 
-**Rule 2 — Ambiguity resolves downward to the listed default.** Every place where a reasonable engineer could choose differently, a default is given in a table. Use the default. Do not stop to ask unless the default is *impossible* in the current environment (e.g. a required binary is missing), in which case follow §11.3.
+## Non-goals
 
-**Rule 3 — Every workstream ends with a gate that a machine can check.** Gates are shell commands with expected exit codes (§9). "It looks right" is not a gate. A workstream without a passing gate is not done, regardless of how complete the code appears.
+Multiplayer, netcode, cloud saves, extra biomes, localisation, achievements,
+store integration, and a level editor remain out of scope.
 
-### 1.1 What you are building, in one paragraph
+## Machine gates
 
-A playable browser-based vertical slice of an arcade twin-stick shooter. One arena biome, one boss with two difficulty generations, eight enemy archetypes, a 12-node upgrade tree, two card decks, three difficulty tiers, full input-driven deterministic simulation, and telemetry. The loop: survive escalating waves in a shape-shifting arena, bank experience into upgrades mid-run, open card decks for build variance, kill the boss, restart in under 1.5 seconds. Target session length 12–18 minutes.
+- `bun run verify`: lint, typecheck, unit/sim tests, deterministic replay, soak,
+  restart latency, and production build.
+- `bun run sim:replay --ticks 2000`
+- `bun run sim:soak --ticks 1000 --entities 120`
+- `bun run restart:latency --iterations 200`
+- `bun run report:build`
 
-### 1.2 Non-goals for v1.0
+## Determinism rules
 
-Do not build: multiplayer, netcode, save-game cloud sync, more than one biome, more than one boss, localisation, controller remapping UI, achievements, store integration, or a level editor. Each is deliberately deferred past the slice gate (§8, M5). If you find yourself building one, you have misread the scope.
+- `src/sim/` is renderer-free and must not use `Math.random`, `Date.now`, or
+  `performance.now` (the benchmark exception in `src/sim/metrics` is documented
+  in `.eslintrc.cjs`).
+- DOM and gamepad one-shot actions (upgrade purchases and restarts) are queued
+  and consumed inside fixed simulation steps.
+- Same seed plus same input log must produce identical replay hashes.

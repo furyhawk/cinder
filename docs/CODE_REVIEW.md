@@ -25,7 +25,7 @@ determinism/validation guardrails.
 
 ### P0 — Critical
 
-- [ ] **Fix projectile hit-on-expiry infinite loop** — **Confirmed**
+- [x] **Fix projectile hit-on-expiry infinite loop** — **Confirmed**
   - Location: [src/sim/world.ts](../src/sim/world.ts:1716), [src/sim/world.ts](../src/sim/world.ts:1779)
   - Issue: When a player projectile hits an enemy it splices itself and decrements
     `index` but does not `continue`. If `projectile.life <= 0` on the same tick,
@@ -41,7 +41,7 @@ determinism/validation guardrails.
 
 ### P1 — High
 
-- [ ] **Fix difficulty scaling and wire `difficulty.json`**
+- [x] **Fix difficulty scaling and wire `difficulty.json`**
   - Location: [src/sim/world.ts](../src/sim/world.ts:395), [src/sim/world.ts](../src/sim/world.ts:506), [src/sim/world.ts](../src/sim/world.ts:635), [src/sim/world.ts](../src/sim/world.ts:1509), [src/data/difficulty.json](../src/data/difficulty.json)
   - Issue: `hp` is applied to both player and enemy HP (easy enemies get 1.1x HP).
     `spawnRate` is divided into the spawn interval, so easy and hard spawn faster
@@ -52,7 +52,7 @@ determinism/validation guardrails.
   - Test: Add easy/normal/hard assertions for player HP, enemy HP, speed, spawn
     cadence and boss scaling.
 
-- [ ] **Resolve stage/wave off-by-one and stage 1 missing wave 5**
+- [x] **Resolve stage/wave off-by-one and stage 1 missing wave 5**
   - Location: [src/sim/world.ts](../src/sim/world.ts:1549), [src/sim/world.ts](../src/sim/world.ts:1556), [src/main.ts](../src/main.ts:1133), [src/main.ts](../src/main.ts:1569)
   - Issue: `state.stageWave` is incremented after `beginWave`, so the HUD shows
     `W2/5` during the first wave and `W6/5` during the last wave of stages 2–5.
@@ -68,7 +68,7 @@ determinism/validation guardrails.
     `wave_02` for the first wave and may emit a stage-jump wave event at boss
     death.
 
-- [ ] **Remove duplicate charger movement and use post-movement distances**
+- [x] **Remove duplicate charger movement and use post-movement distances**
   - Location: [src/sim/entities/enemy.ts](../src/sim/entities/enemy.ts:37), [src/sim/world.ts](../src/sim/world.ts:2031)
   - Issue: The behaviour step already returns `speed * 1.5` for chargers; the
     extra block adds another `speed * 1.5 * dt` after arena resolution. Verified
@@ -80,7 +80,7 @@ determinism/validation guardrails.
     contact and firing decisions.
   - Test: Assert charger displacement at close range and arena containment.
 
-- [ ] **Make boss weak-point validation meaningful and clarify module hit routing**
+- [x] **Make boss weak-point validation meaningful and clarify module hit routing**
   - Location: [src/data/validate/bossArc.ts](../src/data/validate/bossArc.ts:75), [src/sim/boss.ts](../src/sim/boss.ts:365), [src/sim/world.ts](../src/sim/world.ts:1648)
   - Issue: `validateModuleTargetability` treats modules with no
     `exposesDuringPattern` as always targetable. Every boss includes a `core`
@@ -95,7 +95,7 @@ determinism/validation guardrails.
   - Test: Add a fixture with no valid exposed module and assert validation fails;
     test actual runtime exposure coverage.
 
-- [ ] **Implement spinner attack or remove unsupported content**
+- [x] **Implement spinner attack or remove unsupported content**
   - Location: [src/sim/world.ts](../src/sim/world.ts:406), [src/data/enemies.json](../src/data/enemies.json), [README.md](../README.md)
   - Issue: `spinner` has `fireRate: 1.6` and an authored `ring8` attack, and the
     README describes a ring-burst enemy, but the enemy update loop has no spinner
@@ -105,7 +105,7 @@ determinism/validation guardrails.
     vs 18, runner HP 10 vs 15, multiple speed differences).
   - Test: Extend ranged-attack coverage to include spinner.
 
-- [ ] **Fix determinism lint and eliminate out-of-band simulation mutations**
+- [x] **Fix determinism lint and eliminate out-of-band simulation mutations**
   - Location: [.eslintrc.cjs](../.eslintrc.cjs:18), [src/sim/metrics/restart-latency.ts](../src/sim/metrics/restart-latency.ts:22), [src/main.ts](../src/main.ts:1593), [src/main.ts](../src/main.ts:1689)
   - Issue: `no-restricted-globals` with dotted names does not match member
     expressions; a `src/sim` probe using `Math.random()`, `Date.now()` and
@@ -120,13 +120,13 @@ determinism/validation guardrails.
 
 ### P2 — Medium
 
-- [ ] **Fix `applyUpgrade` validation order**
+- [x] **Fix `applyUpgrade` validation order**
   - Location: [src/sim/world.ts](../src/sim/world.ts:1268)
   - Issue: `upgradeAxisCost(id, state.axisLevels[id])` runs before
     `UPGRADE_AXES.includes(id)`. Invalid ids throw instead of returning.
   - Action: Check membership first; add negative test.
 
-- [ ] **Make `setDeck` idempotent or remove dead deck/card state**
+- [x] **Make `setDeck` idempotent or remove dead deck/card state**
   - Location: [src/sim/world.ts](../src/sim/world.ts:2208)
   - Issue: Every call stacks `+20 maxHp` + full heal or `+1.5 shotRate`. Deck,
     `cardsOwned`, `pendingUpgrades`, `cardEffects` and `upgrade_offered` /
@@ -134,7 +134,7 @@ determinism/validation guardrails.
   - Action: Guard once-only application or remove shelved card/deck remnants, and
     decide whether to keep card effect hooks.
 
-- [ ] **Close telemetry loop and fix telemetry retention**
+- [x] **Close telemetry loop and fix telemetry retention**
   - Location: [src/telemetry/index.ts](../src/telemetry/index.ts)
   - Issue: `exportNdjson()` is only called in tests; the live game logs only a
     summary count at run end. The single session accumulates records across
@@ -143,7 +143,7 @@ determinism/validation guardrails.
     and document the local-only behavior. Align `wave_start` IDs with the fixed
     wave numbering.
 
-- [ ] **Reduce data/runtime drift**
+- [x] **Reduce data/runtime drift**
   - Locations: [src/sim/systems/damage.ts](../src/sim/systems/damage.ts),
     [src/sim/systems/collision.ts](../src/sim/systems/collision.ts),
     [src/data/tuning.json](../src/data/tuning.json),
@@ -158,14 +158,14 @@ determinism/validation guardrails.
     update docs. If damage/collision are wired later, note `damage()` sets
     `invulnerableTicks = 1` and nothing decrements it.
 
-- [ ] **Fix soak tool `--entities` handling**
+- [x] **Fix soak tool `--entities` handling**
   - Location: [tools/soak.ts](../tools/soak.ts:44)
   - Issue: `entities` is parsed into config but never used by `runSoak`; `perf:soak
     --entities 900` does not actually create/stress 900 entities.
   - Action: Use the configured entity target (seed entities or assert peak load),
     and add a smoke assertion that the requested load is reached.
 
-- [ ] **Handle keyboard auto-repeat and lost pointer focus**
+- [x] **Handle keyboard auto-repeat and lost pointer focus**
   - Location: [src/main.ts](../src/main.ts:1648), [src/main.ts](../src/main.ts:1672), [src/main.ts](../src/main.ts:1720)
   - Issue: `handleKey` does not check `event.repeat`, so holding Enter/1–5 can buy
     multiple upgrades, holding Q/E cycles selection, and holding R restarts
@@ -173,7 +173,7 @@ determinism/validation guardrails.
   - Action: Ignore repeat events for one-shot actions; reset `mouse.down` on
     blur/pointercancel. Consider whether title pointerdown should also start firing.
 
-- [ ] **Fix HUD overlaps and camera-space boss bar**
+- [x] **Fix HUD overlaps and camera-space boss bar**
   - Location: [src/main.ts](../src/main.ts:1012), [src/main.ts](../src/main.ts:1211), [src/ui/pointer.ts](../src/ui/pointer.ts)
   - Issue: Build label at `(1220, 690)` overlaps the fifth axis card
     (`x=1020..1228`, `y=658..706`). The boss health bar is drawn inside the
@@ -182,7 +182,7 @@ determinism/validation guardrails.
   - Action: Move the build label (and/or shrink cards), draw HUD in screen space
     after restoring the camera transform, and avoid overlapping panels.
 
-- [ ] **Preserve nginx security headers in nested locations**
+- [x] **Preserve nginx security headers in nested locations**
   - Location: [nginx.conf](../nginx.conf)
   - Issue: `add_header` in `/assets/` and `/build-info.json` replaces inherited
     server-level `add_header` directives, dropping security headers for those
@@ -190,7 +190,7 @@ determinism/validation guardrails.
   - Action: Repeat the security headers in those blocks or hoist them using a
     snippet/`include`.
 
-- [ ] **Add missing regression and browser coverage; refresh stale docs**
+- [x] **Add missing regression and browser coverage; refresh stale docs**
   - Tests: natural campaign wave/HUD progression, difficulty tiers, spinner
     behavior, projectile-expiry hit, real browser E2E (`tests/e2e/feel.spec.ts`
     is currently pure simulation).
@@ -219,3 +219,43 @@ determinism/validation guardrails.
 5. Fix boss validation/module routing; implement spinner or align content.
 6. Address telemetry/data drift, HUD overlaps, input repeat, soak tool, and docs.
 7. Run `bun run verify` and a live browser smoke check before closing the work.
+
+## Execution summary (2026-12-14)
+
+All findings above were addressed:
+
+- Projectile hits now remove the projectile once and skip expiry processing.
+- Difficulty values come from `src/data/difficulty.json`; player HP is
+  difficulty-independent and enemy/boss HP, movement, projectile speed, spawn
+  budget/cadence, and telegraphs scale explicitly.
+- Stage progression now plays all five waves in every stage, `stageWave`
+  represents the active wave, and `wave_start` telemetry uses active wave IDs.
+- Charger duplicate movement is removed; attacks and contact checks use
+  post-movement distances.
+- Boss validation checks non-core modules against the runtime
+  telegraph/active/vulnerable timeline, and every pattern has an exposed
+  weak-point module. Projectile collisions route to exposed module circles or
+  the armoured core.
+- The spinner fires its authored eight-projectile ring. Enemy runtime stats,
+  threat costs, upgrades, wave budgets/rests, tuning values, and difficulty
+  data are consumed from `src/data/`.
+- Determinism lint targets `Math.random`, `Date.now`, and `performance.now`
+  member expressions; upgrade/restart intents are queued and consumed on fixed
+  simulation steps.
+- `applyUpgrade` validates membership first, `setDeck` is idempotent, telemetry
+  resets per run and flushes locally, soak load is asserted, HUD overlaps and
+  camera-space boss bar are fixed, and nginx nested locations preserve security
+  headers.
+- Authored data is now consumed at runtime for difficulty, enemies, upgrades,
+  waves, tuning, stages, power-ups, and bosses. Unsupported card offers, wave
+  modifiers, and `arenaLock` fields were removed; the empty asset manifest and
+  standalone damage/collision helpers are documented as intentional.
+- Regression coverage was added for every simulation finding; docs and status
+  artifacts were refreshed.
+
+Verification: `bun run verify` passed (lint, typecheck, 49 test files / 161
+tests, deterministic replay, soak, restart latency, production build), the
+900-entity soak smoke passed, and a headless-Chrome smoke check confirmed the
+1280x720 title canvas, Enter-to-start gameplay, advancing simulation state, and
+zero console errors. Automated real-browser E2E tooling is not installed as a
+repository dependency, so that smoke check is not part of `bun run verify`.

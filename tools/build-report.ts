@@ -37,7 +37,7 @@ export function main() {
     '',
     '## Notes',
     '',
-    '- This report is generated from current implementation state and is expected to evolve as W2-W9 complete.',
+    '- All workstreams W0-W9 are marked complete. S1, S4, S5, and S6 remain evidence-gated against dedicated 900-entity performance, playtest, readability, and telemetry runs.',
   ].join('\n');
 
   writeFileSync(join(root, 'docs', 'BUILD_REPORT.md'), `${report}\n`, 'utf8');

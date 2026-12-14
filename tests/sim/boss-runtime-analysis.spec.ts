@@ -186,7 +186,7 @@ describe('data-driven boss runtime', () => {
 
   it('integrates a gen2 boss into hard runs after the arrival warning', () => {
     const world = createWorld('boss-hard-gen2', 'hard', { bossWarningMs: 100 });
-    world.state.wave = 5;
+    world.state.wave = 6;
     world.state.waveTimer = 999999;
     world.step(createInputFrame(0));
     expect(world.state.boss).toBeNull();
@@ -205,5 +205,59 @@ describe('data-driven boss runtime', () => {
     const runtime = createBossRuntime(gen1, { x: 640, y: 210 });
     const { shots } = stepFor(runtime, gen1, 60 * 2);
     expect(shots).toBeGreaterThan(0);
+  });
+});
+
+describe('boss module collision routing', () => {
+  it('hits exposed module circles directly and routes core hits to armour', () => {
+    const world = createWorld('boss-module-routing', 'normal', { bossWarningMs: 0 });
+    world.state.wave = 6;
+    world.state.waveTimer = 999_999;
+    world.step(createInputFrame(0));
+    const spawned = world.state.boss;
+    if (!spawned) throw new Error('Expected boss to spawn');
+
+    const exposedModule = spawned.modules[0];
+    exposedModule.exposed = true;
+    exposedModule.hp = 500;
+    const beforeCoreHp = spawned.hp;
+    world.state.projectiles.length = 0;
+    world.state.projectiles.push({
+      x: spawned.x + exposedModule.offsetX,
+      y: spawned.y + exposedModule.offsetY,
+      vx: 0,
+      vy: 0,
+      radius: 5,
+      damage: 50,
+      life: 1000,
+      owner: 'player',
+      kind: 'blaster',
+    });
+
+    world.step(createInputFrame(1));
+    expect(world.state.boss!.modules[0].hp).toBe(450);
+    expect(world.state.boss!.hp).toBe(beforeCoreHp);
+
+    for (const module of world.state.boss!.modules) {
+      module.exposed = false;
+    }
+    const beforeArmouredHit = world.state.boss!.hp;
+    world.state.projectiles.length = 0;
+    world.state.projectiles.push({
+      x: world.state.boss!.x,
+      y: world.state.boss!.y,
+      vx: 0,
+      vy: 0,
+      radius: 5,
+      damage: 50,
+      life: 1000,
+      owner: 'player',
+      kind: 'blaster',
+    });
+    world.step(createInputFrame(2));
+    expect(world.state.boss!.hp).toBeCloseTo(
+      beforeArmouredHit - 50 * CORE_ARMOR_MULTIPLIER,
+      5,
+    );
   });
 });

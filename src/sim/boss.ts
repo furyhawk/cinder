@@ -33,7 +33,6 @@ export interface BossSpec {
   modules: BossModuleSpec[];
   patterns: BossPatternSpec[];
   phaseThresholds: number[];
-  arenaLock?: string;
 }
 
 export interface BossModuleState {
@@ -106,6 +105,15 @@ export interface BossDamageResult {
   targetModuleId: string | null;
   destroyedModuleId: string | null;
   defeated: boolean;
+}
+
+export interface BossDamageOptions {
+  /**
+   * Explicit routing decision from collision. A module id targets that exposed
+   * module; null forces an armoured core hit. Omit to use nearest-exposed
+   * routing for direct callers.
+   */
+  targetModuleId?: string | null;
 }
 
 /** Damage multiplier on the core while intact modules are available to shoot. */
@@ -367,16 +375,18 @@ export function damageBossRuntime(
   amount: number,
   impactX: number,
   impactY: number,
+  options: BossDamageOptions = {},
 ): BossDamageResult {
   const state = cloneState(current);
   const exposed = state.modules.filter((module) => module.exposed && !module.destroyed);
 
-  let targetModuleId: string | null = null;
-  let destroyedModuleId: string | null = null;
-  let dealt = 0;
-
-  if (exposed.length > 0) {
-    let target = exposed[0];
+  let target: BossModuleState | undefined;
+  if (options.targetModuleId !== undefined) {
+    if (options.targetModuleId !== null) {
+      target = exposed.find((module) => module.id === options.targetModuleId);
+    }
+  } else if (exposed.length > 0) {
+    target = exposed[0];
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const module of exposed) {
       const dx = state.x + module.offsetX - impactX;
@@ -387,7 +397,13 @@ export function damageBossRuntime(
         bestDistance = distance;
       }
     }
+  }
 
+  let targetModuleId: string | null = null;
+  let destroyedModuleId: string | null = null;
+  let dealt = 0;
+
+  if (target) {
     const before = target.hp;
     target.hp = Math.max(0, target.hp - amount);
     dealt = Math.min(before, amount);

@@ -1,5 +1,8 @@
+import tuningData from '../tuning.json';
+
 export interface BossModule {
   id: string;
+  hp?: number;
   exposesDuringPattern?: string;
 }
 
@@ -29,8 +32,11 @@ function validateVulnerableWindows(spec: BossSpec, errors: string[]): void {
   }
 }
 
+const GEN1_TELEGRAPH_FLOOR_MS = (tuningData as unknown as { bossTelegraphFloorMsGen1: number })
+  .bossTelegraphFloorMsGen1;
+
 function validateTelegraphFloor(spec: BossSpec, errors: string[]): void {
-  const floor = spec.generation === 1 ? 400 : 300;
+  const floor = spec.generation === 1 ? GEN1_TELEGRAPH_FLOOR_MS : 300;
   for (const pattern of spec.patterns) {
     if (pattern.telegraphMs < floor) {
       errors.push(`Pattern ${pattern.id} telegraphMs below ${floor}.`);
@@ -57,33 +63,52 @@ function validateRecoveryGap(spec: BossSpec, errors: string[]): void {
 }
 
 function validateModuleTargetability(spec: BossSpec, errors: string[]): void {
-  const totalDurationMs = spec.patterns.reduce((sum, pattern) => sum + pattern.durationMs, 0);
-  const windowMs = 3000;
-  const intervalMs = 500;
+  if (spec.patterns.length === 0) {
+    errors.push('Boss has no attack patterns.');
+    return;
+  }
 
-  for (let windowStart = 0; windowStart < totalDurationMs; windowStart += intervalMs) {
-    const windowEnd = windowStart + windowMs;
-    let offset = 0;
-    let targetable = false;
+  const targetableModules = spec.modules.filter(
+    (module) => module.id !== 'core' && (module.hp === undefined || module.hp > 0),
+  );
 
-    for (const pattern of spec.patterns) {
-      const start = offset;
-      const end = offset + pattern.durationMs;
-      const overlaps = start < windowEnd && end > windowStart;
-      if (overlaps) {
-        const hasExposedModule = spec.modules.some(
-          (module) => module.exposesDuringPattern === undefined || module.exposesDuringPattern === pattern.id,
-        );
-        if (hasExposedModule) {
-          targetable = true;
-          break;
-        }
-      }
-      offset = end;
+  // Mirror the runtime cycle: each pattern's vulnerable window starts after
+  // telegraph + active time (durationMs) and lasts vulnerableWindowMs. The
+  // core is intentionally excluded here; it is armoured, not a weak point.
+  const exposureIntervals: Array<{ startMs: number; endMs: number }> = [];
+  let elapsedMs = 0;
+
+  for (const pattern of spec.patterns) {
+    const exposedForPattern = targetableModules.filter(
+      (module) => module.exposesDuringPattern === pattern.id,
+    );
+    if (exposedForPattern.length === 0) {
+      errors.push(`Pattern ${pattern.id} has no exposed non-core module during its vulnerable window.`);
     }
 
-    if (!targetable) {
-      errors.push(`No targetable module in 3s window starting at ${windowStart}ms.`);
+    const vulnerableStartMs = elapsedMs + pattern.durationMs;
+    const vulnerableEndMs = vulnerableStartMs + pattern.vulnerableWindowMs;
+    if (exposedForPattern.length > 0 && pattern.vulnerableWindowMs > 0) {
+      exposureIntervals.push({ startMs: vulnerableStartMs, endMs: vulnerableEndMs });
+    }
+    elapsedMs = vulnerableEndMs;
+  }
+
+  if (exposureIntervals.length === 0) {
+    errors.push('Boss has no targetable non-core module exposure windows.');
+    return;
+  }
+
+  const cycleMs = elapsedMs;
+  const windowMs = 3000;
+  const intervalMs = 500;
+  for (let windowStart = 0; windowStart < cycleMs; windowStart += intervalMs) {
+    const windowEnd = windowStart + windowMs;
+    const covered = exposureIntervals.some(
+      (interval) => interval.startMs < windowEnd && interval.endMs > windowStart,
+    );
+    if (!covered) {
+      errors.push(`No exposed non-core module in 3s window starting at ${windowStart}ms.`);
       return;
     }
   }

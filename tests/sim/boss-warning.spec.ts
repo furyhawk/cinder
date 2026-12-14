@@ -10,7 +10,7 @@ describe('boss arrival announcement', () => {
     expect(BOSS_WARNING_DURATION_MS).toBeGreaterThanOrEqual(5000);
 
     const world = createWorld('boss-warning-default', 'normal');
-    world.state.wave = 5;
+    world.state.wave = 6;
     world.state.waveTimer = 999999;
 
     const events = world.step(createInputFrame(0));
@@ -24,7 +24,7 @@ describe('boss arrival announcement', () => {
   it('announces, counts down, then spawns exactly one boss', () => {
     const warningMs = 100;
     const world = createWorld('boss-warning-short', 'normal', { bossWarningMs: warningMs });
-    world.state.wave = 5;
+    world.state.wave = 6;
     world.state.waveTimer = 999999;
 
     const warningPhases: string[] = [];
@@ -53,7 +53,7 @@ describe('boss arrival announcement', () => {
 
   it('supports an explicit zero-duration override for accelerated tests', () => {
     const world = createWorld('boss-warning-zero', 'normal', { bossWarningMs: 0 });
-    world.state.wave = 5;
+    world.state.wave = 6;
     world.state.waveTimer = 999999;
 
     const events = world.step(createInputFrame(0));
@@ -64,7 +64,7 @@ describe('boss arrival announcement', () => {
 
   it('keeps hard runs on the generation 2 announcement', () => {
     const world = createWorld('boss-warning-hard', 'hard', { bossWarningMs: 50 });
-    world.state.wave = 5;
+    world.state.wave = 6;
     world.state.waveTimer = 999999;
 
     let announcedGeneration = 0;

@@ -5,6 +5,7 @@ import {
   UPGRADE_AXES,
   upgradeAxisCost,
   type EnemyState,
+  type UpgradeAxis,
 } from '../../src/sim/world';
 
 function targetAt(x: number, y: number): EnemyState {
@@ -109,5 +110,36 @@ describe('fixed-axis progression', () => {
     world.step(createInputFrame(0));
 
     expect(world.state.xp).toBe(4);
+  });
+});
+
+describe('upgrade and deck guards', () => {
+  it('ignores unknown axis ids without throwing or spending XP', () => {
+    const world = createWorld('axis-invalid', 'normal');
+    world.state.xp = 100;
+
+    expect(() => world.applyUpgrade('bogus' as UpgradeAxis)).not.toThrow();
+    expect(world.state.xp).toBe(100);
+    expect(world.state.axisLevels).toEqual({
+      speed: 0,
+      shields: 0,
+      missiles: 0,
+      blaster: 0,
+      surge: 0,
+    });
+  });
+
+  it('applies a deck bonus at most once per run', () => {
+    const world = createWorld('deck-idempotent', 'normal');
+    const initialMaxHp = world.state.player.maxHp;
+
+    world.setDeck('bulwark');
+    world.setDeck('bulwark');
+    expect(world.state.player.maxHp).toBe(initialMaxHp + 20);
+
+    world.restart();
+    expect(world.state.player.maxHp).toBe(initialMaxHp);
+    world.setDeck('bulwark');
+    expect(world.state.player.maxHp).toBe(initialMaxHp + 20);
   });
 });

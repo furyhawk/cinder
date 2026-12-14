@@ -189,6 +189,34 @@ describe('five-stage campaign progression', () => {
     expect(world.state.enemies.length).toBeGreaterThan(0);
   });
 
+  it('plays all five stage-one waves before the Warden announcement', () => {
+    const world = createWorld('natural-five-wave-stage-one', 'normal', {
+      bossWarningMs: 0,
+      waveBreakMs: 0,
+      miniWaveBreakMs: 0,
+      stageTransitionMs: 0,
+    });
+    world.state.player.hp = 1_000_000;
+    world.state.player.maxHp = 1_000_000;
+
+    const stageWaveByActiveWave = new Map<number, number>();
+    let lastActiveWave = 0;
+    for (let tick = 0; tick < 2000 && world.state.boss === null; tick += 1) {
+      world.state.enemies.length = 0;
+      world.step(createInputFrame(tick));
+      const activeWave = world.state.activeWave ?? 0;
+      if (activeWave > 0 && activeWave !== lastActiveWave) {
+        stageWaveByActiveWave.set(activeWave, world.state.stageWave ?? -1);
+        lastActiveWave = activeWave;
+      }
+    }
+
+    expect([...stageWaveByActiveWave.keys()]).toEqual([1, 2, 3, 4, 5]);
+    expect([...stageWaveByActiveWave.values()]).toEqual([1, 2, 3, 4, 5]);
+    expect(world.state.stageWaveTotal).toBe(5);
+    expect(world.state.boss).not.toBeNull();
+  });
+
   it('keeps stage one generation selection unchanged', () => {
     expect(bossSpecForStage(1, 'easy', 5).generation).toBe(1);
     expect(bossSpecForStage(1, 'normal', 5).generation).toBe(1);
