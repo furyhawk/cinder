@@ -127,6 +127,18 @@ Git.
 
 - The game opens on a title screen. Simulation stays paused until the player
   starts with Enter/Space, pointer input, or controller A/Start.
+- The title screen selects Easy, Normal, or Hard before a run starts. Starting
+  a run recreates the world with that difficulty; `performRestart` keeps the
+  current run's difficulty, while returning to the title allows a new choice.
+- `P`/`Escape` and controller Start toggle a presentation-level pause. Pausing
+  never calls `world.step`; it freezes simulation, particles, and music,
+  clears held inputs, and resets the fixed-step loop clock so resuming cannot
+  replay elapsed wall-clock time. Window blur and tab hide auto-pause.
+- Victory/defeat overlays use `createRunSummary` from `src/ui/run-summary.ts`
+  for score, time, kills, best chain, bosses, difficulty, and final axis
+  levels. `Enter`/click returns to the title; `R`/controller Start retries.
+- Fullscreen (`F`) uses the root element and the fullscreen CSS canvas sizing
+  rules in `src/style.css`.
 - Gamepad right-stick aiming auto-fires. Controller A is confirm/UI input.
 - Surge dashes along the aim direction, grants temporary invulnerability, and
   damages enemies along the path.

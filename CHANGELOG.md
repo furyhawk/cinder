@@ -6,6 +6,16 @@ All notable changes to Cinder are documented here.
 
 ### Added
 
+- Added a title-screen difficulty selector for Easy, Normal, and Hard runs,
+  with keyboard, D-pad, and clickable-pill controls; the chosen tier now
+  applies to newly started runs and Hard uses the Generation 2 Warden.
+- Added pause/resume (`P`, `Escape`, controller `Start`, or click) with a
+  frozen-simulation pause panel showing the current run's stage, score, time,
+  kills, and display controls. Games auto-pause on window blur or tab hide.
+- Added a detailed victory/defeat run recap with score, time, kills, best
+  chain, bosses defeated, difficulty, final axis build, retry, and
+  return-to-title actions.
+- Added fullscreen support (`F`) with a fit-to-display 16:9 canvas treatment.
 - Added parallel CI gates for lint/typecheck, tests, deterministic replay, soak,
   restart latency, production build, Playwright browser smoke, and Docker
   container smoke, with one aggregate `Verify` check.
@@ -16,6 +26,11 @@ All notable changes to Cinder are documented here.
 
 ### Changed
 
+- Pausing resets the fixed-step loop clock and clears held movement/aim/Surge
+  input, preventing a catch-up burst or stuck input after a pause.
+- The title screen now advertises difficulty and utility shortcuts, and the
+  browser smoke test covers difficulty selection, pause/resume, focus-loss
+  auto-pause, and returning to the title for a fresh run.
 - CI now uses the Bun version pinned in `package.json`, caches tool downloads,
   cancels superseded pull-request runs, and applies per-job timeouts and
   read-only permissions by default.

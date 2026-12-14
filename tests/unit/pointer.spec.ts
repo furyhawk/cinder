@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DIFFICULTY_SELECTOR_LAYOUT,
   UPGRADE_AXIS_LAYOUT,
   aimVectorFromPlayerToPointer,
   canvasPointFromClient,
+  difficultyOptionIndexAt,
   upgradeAxisIndexAt,
 } from '../../src/ui/pointer';
 
@@ -44,5 +46,23 @@ describe('pointer mapping', () => {
     expect(layout.firstCardY).toBeGreaterThanOrEqual(layout.panelY);
     expect(cardBottom).toBeLessThanOrEqual(layout.panelY + layout.panelHeight);
     expect(cardRight).toBeLessThanOrEqual(layout.panelX + layout.panelWidth);
+  });
+
+  it('matches difficulty pills to their rendered title-screen layout', () => {
+    const layout = DIFFICULTY_SELECTOR_LAYOUT;
+    const centers = [0, 1, 2].map((index) => ({
+      x: layout.firstX + index * (layout.width + layout.gap) + layout.width / 2,
+      y: layout.y + layout.height / 2,
+    }));
+    expect(centers.map((point) => difficultyOptionIndexAt(point, 3))).toEqual([0, 1, 2]);
+    expect(difficultyOptionIndexAt({ x: layout.firstX - 1, y: layout.y + 10 }, 3)).toBe(-1);
+    expect(
+      difficultyOptionIndexAt({ x: layout.firstX + 20, y: layout.y + layout.height + 1 }, 3),
+    ).toBe(-1);
+
+    const lastRight = layout.firstX + 2 * (layout.width + layout.gap) + layout.width;
+    expect(layout.y + layout.height).toBeLessThanOrEqual(720);
+    expect(lastRight).toBeLessThanOrEqual(1280);
+    expect(layout.firstX).toBeGreaterThanOrEqual(0);
   });
 });

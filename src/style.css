@@ -55,6 +55,22 @@ canvas {
     inset 0 0 28px rgba(0, 0, 0, 0.55);
 }
 
+html:fullscreen body {
+  padding: 0;
+  background: #000;
+}
+
+html:fullscreen body::before {
+  display: none;
+}
+
+html:fullscreen canvas {
+  width: min(100vw, calc(100vh * 16 / 9));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   canvas {
     box-shadow:
