@@ -9,6 +9,7 @@ import {
   UPGRADE_AXES,
   UPGRADE_AXIS_DEFINITIONS,
   upgradeAxisCost,
+  type Difficulty,
   type UpgradeAxis,
 } from './sim/world';
 import { createFixedStepLoopState, updateFixedStepLoop } from './sim/loop';
@@ -23,15 +24,25 @@ import {
   UPGRADE_AXIS_LAYOUT,
   aimVectorFromPlayerToPointer,
   canvasPointFromClient,
+  DIFFICULTY_SELECTOR_LAYOUT,
+  difficultyOptionIndexAt,
   upgradeAxisIndexAt,
 } from './ui/pointer';
 import { EMPTY_GAMEPAD_INPUT, mapGamepad, type GamepadInput } from './ui/gamepad';
 import {
+  cycleDifficulty,
   createTitleScreenState,
+  DIFFICULTY_DETAILS,
+  DIFFICULTY_LABELS,
+  DIFFICULTY_OPTIONS,
+  difficultyFromTitleKey,
+  difficultyStepForKey,
   isTitleStartGamepadInput,
   isTitleStartKey,
+  returnToTitle,
   startGameFromTitle,
 } from './ui/title-screen';
+import { createRunSummary, formatRunTime } from './ui/run-summary';
 import { AudioEngine } from './audio/sfx';
 import { soundForSimEvent } from './audio/event-map';
 import { MUSIC_BPM } from './audio/music';
@@ -74,7 +85,7 @@ rootStyle.setProperty('--cinder-purple', NEON.purple);
 rootStyle.setProperty('--cinder-pink', NEON.pink);
 rootStyle.setProperty('--cinder-amber', NEON.amber);
 
-const world = createWorld('cinder', 'normal');
+let world = createWorld('cinder', 'normal');
 let telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
 const audio = new AudioEngine();
 
@@ -94,12 +105,14 @@ const mouse = {
 const state = {
   screen: createTitleScreenState(),
   loop: createFixedStepLoopState(),
+  paused: false,
   queuedSurge: false,
   gamepadSurgeQueued: false,
   gamepad: EMPTY_GAMEPAD_INPUT,
   queuedUpgrades: [] as number[],
   queuedRestart: false,
   lastActiveWave: world.state.activeWave ?? 0,
+  bestChain: 0,
   endedAtMs: 0,
   hitStopMs: 0,
   camera: createCameraState(),
@@ -109,18 +122,23 @@ const state = {
   upgradeSelection: 0,
 };
 
-if (debugMode) {
+type CinderDebugBridge = {
+  world: typeof world;
+  runtime: typeof state;
+  mouse: typeof mouse;
+  audio: typeof audio;
+};
+
+function publishDebugBridge(): void {
+  if (!debugMode) return;
   (
     window as typeof window & {
-      __cinderDebug?: {
-        world: typeof world;
-        runtime: typeof state;
-        mouse: typeof mouse;
-        audio: typeof audio;
-      };
+      __cinderDebug?: CinderDebugBridge;
     }
   ).__cinderDebug = { world, runtime: state, mouse, audio };
 }
+
+publishDebugBridge();
 
 function clampInput(value: number): number {
   return Math.max(-1, Math.min(1, value));
@@ -1306,27 +1324,181 @@ function drawScreenEffects() {
 }
 
 function drawStatus() {
-  const won = world.state.status === 'won';
-  const lost = world.state.status === 'lost';
-  if (!won && !lost) return;
+  const summary = createRunSummary(world.state, state.bestChain);
+  if (!summary) return;
+  const won = summary.outcome === 'victory';
+  const accent = won ? NEON.cyanBright : NEON.pinkBright;
+  const accentBase = won ? NEON.cyan : NEON.pink;
 
-  context.fillStyle = withAlpha(NEON.void, 0.8);
-  context.fillRect(400, 286, 480, 122);
-  context.strokeStyle = won ? withAlpha(NEON.cyan, 0.65) : withAlpha(NEON.pink, 0.65);
+  context.save();
+  context.fillStyle = withAlpha(NEON.void, 0.74);
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.fillStyle = withAlpha(NEON.panel, 0.98);
+  context.fillRect(280, 86, 720, 470);
+  context.strokeStyle = withAlpha(accentBase, 0.68);
   context.lineWidth = 1.5;
-  context.strokeRect(400, 286, 480, 122);
+  context.strokeRect(280.5, 86.5, 719, 469);
 
   context.textAlign = 'center';
+  context.shadowColor = withAlpha(accentBase, 0.8);
+  context.shadowBlur = 20;
+  context.fillStyle = accent;
+  context.font = 'bold 48px monospace';
+  context.fillText(won ? 'VICTORY' : 'DEFEAT', 640, 154);
+  context.shadowBlur = 0;
+
+  context.fillStyle = NEON.textMuted;
+  context.font = '12px monospace';
+  context.fillText(
+    `${DIFFICULTY_LABELS[summary.difficulty]} RUN  ·  STAGE ${summary.stage}/${summary.stageCount}  ·  BOSSES ${summary.bossesDefeated}`,
+    640,
+    184,
+  );
+
+  context.strokeStyle = withAlpha(accentBase, 0.35);
+  context.beginPath();
+  context.moveTo(326, 203);
+  context.lineTo(954, 203);
+  context.stroke();
+
+  const stats = [
+    ['SCORE', summary.score.toLocaleString('en-US')],
+    ['TIME', formatRunTime(summary.timeMs)],
+    ['KILLS', summary.kills.toLocaleString('en-US')],
+    ['BEST CHAIN', String(summary.bestChain)],
+  ];
+  stats.forEach(([label, value], index) => {
+    const x = 329 + index * 158;
+    context.fillStyle = withAlpha(NEON.phosphor, 0.9);
+    context.fillRect(x, 222, 148, 73);
+    context.strokeStyle = withAlpha(NEON.cyan, 0.2);
+    context.lineWidth = 1;
+    context.strokeRect(x + 0.5, 222.5, 147, 72);
+    context.fillStyle = NEON.textDim;
+    context.font = 'bold 10px monospace';
+    context.fillText(label, x + 74, 243);
+    context.fillStyle = NEON.text;
+    context.font = 'bold 23px monospace';
+    context.fillText(value, x + 74, 278);
+  });
+
+  context.fillStyle = NEON.cyan;
+  context.font = 'bold 10px monospace';
+  context.fillText('FINAL BUILD', 640, 320);
+  UPGRADE_AXIS_DEFINITIONS.forEach((definition, index) => {
+    const x = 329 + index * 126;
+    const level = summary.axisLevels[definition.axis];
+    context.fillStyle = withAlpha(NEON.phosphor, 0.9);
+    context.fillRect(x, 332, 118, 54);
+    context.strokeStyle = withAlpha(NEON.cyan, level > 0 ? 0.36 : 0.14);
+    context.strokeRect(x + 0.5, 332.5, 117, 53);
+    context.fillStyle = NEON.textMuted;
+    context.font = '10px monospace';
+    context.fillText(definition.label, x + 59, 352);
+    context.fillStyle = level > 0 ? NEON.amber : NEON.textDim;
+    context.font = 'bold 16px monospace';
+    context.fillText(`LV ${level}`, x + 59, 374);
+  });
+
+  context.strokeStyle = withAlpha(accentBase, 0.3);
+  context.beginPath();
+  context.moveTo(326, 407);
+  context.lineTo(954, 407);
+  context.stroke();
+
+  context.fillStyle = NEON.text;
+  context.font = 'bold 15px monospace';
+  context.fillText('R / START  RETRY THE SHIFT', 640, 449);
+  context.fillStyle = NEON.textMuted;
+  context.font = '13px monospace';
+  context.fillText('ENTER / CLICK  RETURN TO TITLE', 640, 480);
+  context.fillStyle = NEON.textDim;
+  context.font = '10px monospace';
+  context.fillText('CHOOSE A NEW DIFFICULTY ON THE TITLE SCREEN', 640, 516);
+  context.restore();
+  context.textAlign = 'left';
+}
+
+function drawPauseOverlay() {
+  const p = world.state.player;
+  const stage = world.state.stage ?? 1;
+  const wave = world.state.stageWave ?? 1;
+
   context.save();
-  context.shadowColor = won ? withAlpha(NEON.cyan, 0.8) : withAlpha(NEON.pink, 0.8);
+  context.fillStyle = withAlpha(NEON.void, 0.76);
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.fillStyle = withAlpha(NEON.panel, 0.98);
+  context.fillRect(330, 128, 620, 464);
+  context.strokeStyle = withAlpha(NEON.cyan, 0.58);
+  context.lineWidth = 1.5;
+  context.strokeRect(330.5, 128.5, 619, 463);
+
+  context.textAlign = 'center';
+  context.shadowColor = withAlpha(NEON.cyan, 0.8);
   context.shadowBlur = 18;
-  context.fillStyle = won ? NEON.cyanBright : NEON.pinkBright;
-  context.font = 'bold 36px monospace';
-  context.fillText(won ? 'VICTORY' : 'DEFEAT', 640, 340);
+  context.fillStyle = NEON.cyanBright;
+  context.font = 'bold 46px monospace';
+  context.fillText('PAUSED', 640, 194);
   context.shadowBlur = 0;
   context.fillStyle = NEON.textMuted;
-  context.font = '15px monospace';
-  context.fillText('PRESS R TO RESTART', 640, 382);
+  context.font = '12px monospace';
+  context.fillText(
+    `SIMULATION FROZEN  ·  ${DIFFICULTY_LABELS[world.state.difficulty]}  ·  STAGE ${stage}  ·  WAVE ${wave}`,
+    640,
+    222,
+  );
+
+  context.strokeStyle = withAlpha(NEON.cyan, 0.3);
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(368, 242);
+  context.lineTo(912, 242);
+  context.stroke();
+
+  const stats = [
+    ['SCORE', world.state.score.toLocaleString('en-US')],
+    ['TIME', formatRunTime((world.state.tick / TUNING.tickRateHz) * 1000)],
+    ['KILLS', world.state.killCount.toLocaleString('en-US')],
+  ];
+  stats.forEach(([label, value], index) => {
+    const x = 362 + index * 190;
+    context.fillStyle = withAlpha(NEON.phosphor, 0.92);
+    context.fillRect(x, 260, 176, 72);
+    context.strokeStyle = withAlpha(NEON.cyan, 0.22);
+    context.strokeRect(x + 0.5, 260.5, 175, 71);
+    context.fillStyle = NEON.textDim;
+    context.font = 'bold 10px monospace';
+    context.fillText(label, x + 88, 281);
+    context.fillStyle = NEON.text;
+    context.font = 'bold 22px monospace';
+    context.fillText(value, x + 88, 312);
+  });
+
+  const controls: [string, string][] = [
+    ['P / ESC / START', 'RESUME'],
+    ['CLICK', 'RESUME'],
+    ['F', 'FULLSCREEN'],
+    ['M', `REDUCED MOTION ${state.camera.reducedMotion ? 'ON' : 'OFF'}`],
+    ['N', `SOUND ${audio.muted ? 'OFF' : 'ON'}`],
+  ];
+  controls.forEach(([keyLabel, action], index) => {
+    const y = 382 + index * 33;
+    context.textAlign = 'left';
+    context.fillStyle = NEON.amber;
+    context.font = 'bold 13px monospace';
+    context.fillText(keyLabel, 380, y);
+    context.textAlign = 'right';
+    context.fillStyle = index < 2 ? NEON.cyanBright : NEON.textMuted;
+    context.font = '13px monospace';
+    context.fillText(action, 900, y);
+  });
+
+  context.textAlign = 'center';
+  context.fillStyle = NEON.textDim;
+  context.font = '10px monospace';
+  context.fillText(`HP ${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}  ·  INPUTS RELEASE AUTOMATICALLY WHEN PAUSED`, 640, 562);
   context.restore();
   context.textAlign = 'left';
 }
@@ -1432,27 +1604,90 @@ function drawTitleScreen() {
   context.shadowBlur = 18;
   context.fillStyle = NEON.amberBright;
   context.font = 'bold 22px monospace';
-  context.fillText('PRESS ENTER, CLICK, OR PRESS A/START TO BEGIN', canvas.width / 2, 548);
+  context.fillText('PRESS ENTER, CLICK, OR PRESS A/START TO BEGIN', canvas.width / 2, 536);
   context.restore();
+
+  const selectedDifficulty = state.screen.difficulty;
+  context.fillStyle = NEON.cyan;
+  context.font = 'bold 11px monospace';
+  context.fillText('DIFFICULTY  ·  1-3, A/D, OR D-PAD TO CHOOSE', canvas.width / 2, 566);
+  context.save();
+  context.textBaseline = 'middle';
+  DIFFICULTY_OPTIONS.forEach((option, index) => {
+    const x =
+      DIFFICULTY_SELECTOR_LAYOUT.firstX +
+      index * (DIFFICULTY_SELECTOR_LAYOUT.width + DIFFICULTY_SELECTOR_LAYOUT.gap);
+    const y = DIFFICULTY_SELECTOR_LAYOUT.y;
+    const selected = option === selectedDifficulty;
+    context.fillStyle = selected ? NEON.amber : withAlpha(NEON.panel, 0.9);
+    context.fillRect(x, y, DIFFICULTY_SELECTOR_LAYOUT.width, DIFFICULTY_SELECTOR_LAYOUT.height);
+    context.strokeStyle = selected ? NEON.amberBright : withAlpha(NEON.cyan, 0.28);
+    context.lineWidth = selected ? 2 : 1;
+    context.strokeRect(x, y, DIFFICULTY_SELECTOR_LAYOUT.width, DIFFICULTY_SELECTOR_LAYOUT.height);
+    context.fillStyle = selected ? NEON.void : NEON.textMuted;
+    context.font = `bold 13px monospace`;
+    context.fillText(
+      DIFFICULTY_LABELS[option],
+      x + DIFFICULTY_SELECTOR_LAYOUT.width / 2,
+      y + DIFFICULTY_SELECTOR_LAYOUT.height / 2 + 1,
+    );
+  });
+  context.restore();
+
+  context.fillStyle = NEON.textMuted;
+  context.font = '11px monospace';
+  context.fillText(
+    `${DIFFICULTY_LABELS[selectedDifficulty]}  ·  ${DIFFICULTY_DETAILS[selectedDifficulty]}`,
+    canvas.width / 2,
+    634,
+  );
+  context.fillStyle = NEON.textDim;
+  context.font = '11px monospace';
+  context.fillText(
+    'P PAUSE  ·  F FULLSCREEN  ·  M REDUCED MOTION  ·  N SOUND',
+    canvas.width / 2,
+    656,
+  );
 
   context.fillStyle = NEON.textDim;
   context.font = '12px monospace';
-  context.fillText(formatBuildLabel(), canvas.width / 2, 682);
+  context.fillText(formatBuildLabel(), canvas.width / 2, 688);
   context.textAlign = 'left';
 }
 
 function startGame(): void {
   if (!startGameFromTitle(state.screen)) return;
 
+  world = createWorld('cinder', state.screen.difficulty);
+  publishDebugBridge();
+  resetTransientRunState();
+  telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
+  telemetry.emitRunStart(world.state);
+}
+
+/** Resets frame/presentation state without changing the player's settings. */
+function resetTransientRunState(): void {
+  const reducedMotion = state.camera.reducedMotion;
   state.loop = createFixedStepLoopState();
+  state.paused = false;
   state.queuedSurge = false;
   state.gamepadSurgeQueued = false;
   state.queuedUpgrades.length = 0;
   state.queuedRestart = false;
   state.lastActiveWave = world.state.activeWave ?? 0;
+  state.bestChain = 0;
+  state.endedAtMs = 0;
+  state.hitStopMs = 0;
+  state.camera = { ...createCameraState(), reducedMotion };
+  state.particles.clear();
+  state.damageFlashMs = 0;
+  state.powerUpFlashMs = 0;
+  state.upgradeSelection = 0;
   mouse.down = false;
-  telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
-  telemetry.emitRunStart(world.state);
+  pressed.w = false;
+  pressed.a = false;
+  pressed.s = false;
+  pressed.d = false;
 }
 
 function render() {
@@ -1482,6 +1717,7 @@ function render() {
   drawBossWarningHud();
   drawStatus();
   drawScreenEffects();
+  if (state.paused) drawPauseOverlay();
   drawDebugFps();
 }
 
@@ -1519,7 +1755,25 @@ function runGameLoop(timestamp: number) {
     if (isTitleStartGamepadInput(previousGamepad, currentGamepad)) {
       audio.unlock();
       startGame();
+    } else if (currentGamepad.menuNext && !previousGamepad.menuNext) {
+      setTitleDifficulty(cycleDifficulty(state.screen.difficulty, 1));
+    } else if (currentGamepad.menuPrevious && !previousGamepad.menuPrevious) {
+      setTitleDifficulty(cycleDifficulty(state.screen.difficulty, -1));
     }
+    render();
+    requestAnimationFrame(runGameLoop);
+    return;
+  }
+
+  if (state.paused) {
+    handleGamepadUi(previousGamepad, currentGamepad);
+    state.gamepad = currentGamepad;
+    audio.updateMusic(
+      world.state.tick,
+      world.state.boss?.active ?? false,
+      true,
+      world.state.activeWave ?? world.state.wave,
+    );
     render();
     requestAnimationFrame(runGameLoop);
     return;
@@ -1564,6 +1818,7 @@ function runGameLoop(timestamp: number) {
     if (world.state.status === 'playing') {
       const events = world.step(input);
       telemetry.emitSimEvents(world.state, events);
+      state.bestChain = Math.max(state.bestChain, world.state.chain.count);
       for (const event of events) {
         const sound = soundForSimEvent(event);
         if (sound) audio.playEffect(sound);
@@ -1647,20 +1902,11 @@ function requestRestart(): void {
 function performRestart(): void {
   if (state.endedAtMs > 0) {
     telemetry.emitRestart(Math.max(0, Math.floor(performance.now() - state.endedAtMs)));
-    state.endedAtMs = 0;
   }
   telemetry.flush();
   world.restart();
-  state.particles.clear();
-  state.damageFlashMs = 0;
-  state.powerUpFlashMs = 0;
   audio.playEffect('restart');
-  state.lastActiveWave = world.state.activeWave ?? 0;
-  state.upgradeSelection = 0;
-  state.queuedUpgrades.length = 0;
-  state.queuedRestart = false;
-  state.queuedSurge = false;
-  state.gamepadSurgeQueued = false;
+  resetTransientRunState();
   telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
   telemetry.emitRunStart(world.state);
 }
@@ -1676,6 +1922,53 @@ function consumeQueuedIntents(): void {
   }
 }
 
+function clearHeldInputs(): void {
+  mouse.down = false;
+  pressed.w = false;
+  pressed.a = false;
+  pressed.s = false;
+  pressed.d = false;
+  state.queuedSurge = false;
+  state.gamepadSurgeQueued = false;
+}
+
+function setPaused(paused: boolean): void {
+  if (state.screen.phase !== 'playing' || world.state.status !== 'playing') return;
+  if (state.paused === paused) return;
+  state.paused = paused;
+  // A fresh loop clock prevents a long pause from being replayed as catch-up
+  // simulation steps when play resumes.
+  state.loop = createFixedStepLoopState();
+  state.hitStopMs = 0;
+  state.queuedUpgrades.length = 0;
+  clearHeldInputs();
+  audio.playEffect(paused ? 'menu_move' : 'menu_confirm');
+}
+
+function returnToTitleFromRun(): void {
+  if (!returnToTitle(state.screen)) return;
+  resetTransientRunState();
+  audio.playEffect('menu_move');
+}
+
+function setTitleDifficulty(difficulty: Difficulty): void {
+  if (state.screen.phase !== 'title' || state.screen.difficulty === difficulty) return;
+  state.screen.difficulty = difficulty;
+  audio.playEffect('menu_move');
+}
+
+async function toggleFullscreen(): Promise<void> {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    // Fullscreen can be rejected in embedded frames or without a user gesture.
+  }
+}
+
 function handleGamepadUi(previous: GamepadInput, current: GamepadInput): void {
   if (
     current.connected &&
@@ -1683,6 +1976,17 @@ function handleGamepadUi(previous: GamepadInput, current: GamepadInput): void {
   ) {
     audio.unlock();
   }
+
+  if (current.start && !previous.start && !current.confirm) {
+    if (world.state.status === 'playing') {
+      setPaused(!state.paused);
+    } else {
+      requestRestart();
+    }
+    return;
+  }
+
+  if (state.paused || world.state.status !== 'playing') return;
 
   if (current.menuNext && !previous.menuNext) {
     state.upgradeSelection = (state.upgradeSelection + 1) % UPGRADE_AXES.length;
@@ -1696,15 +2000,35 @@ function handleGamepadUi(previous: GamepadInput, current: GamepadInput): void {
   if (current.confirm && !previous.confirm) {
     requestLevelAxis(state.upgradeSelection);
   }
-
-  if (current.start && !previous.start && !current.confirm) {
-    requestRestart();
-  }
 }
 
 function handleKey(event: KeyboardEvent, isPressed: boolean) {
   if (isPressed && event.repeat) return;
   const key = event.key.toLowerCase();
+
+  if (isPressed && (key === 'p' || key === 'escape')) {
+    if (state.screen.phase === 'playing' && world.state.status === 'playing') {
+      event.preventDefault();
+      setPaused(!state.paused);
+    }
+    return;
+  }
+
+  if (!state.paused) {
+    if (key === 'w' || key === 'arrowup') pressed.w = isPressed;
+    if (key === 'a' || key === 'arrowleft') pressed.a = isPressed;
+    if (key === 's' || key === 'arrowdown') pressed.s = isPressed;
+    if (key === 'd' || key === 'arrowright') pressed.d = isPressed;
+  }
+  if (state.paused) return;
+
+  if (world.state.status !== 'playing') {
+    if (!isPressed) return;
+    if (key === 'r') requestRestart();
+    if (key === 'enter') returnToTitleFromRun();
+    return;
+  }
+  if (!isPressed) return;
 
   if (isPressed && key === 'q') {
     state.upgradeSelection = (state.upgradeSelection - 1 + UPGRADE_AXES.length) % UPGRADE_AXES.length;
@@ -1721,30 +2045,49 @@ function handleKey(event: KeyboardEvent, isPressed: boolean) {
     requestLevelAxis(Number(key) - 1);
   }
 
-  if (key === 'w' || key === 'arrowup') pressed.w = isPressed;
-  if (key === 'a' || key === 'arrowleft') pressed.a = isPressed;
-  if (key === 's' || key === 'arrowdown') pressed.s = isPressed;
-  if (key === 'd' || key === 'arrowright') pressed.d = isPressed;
-  if (key === ' ' && isPressed) {
+  if (key === ' ') {
     state.queuedSurge = true;
   }
-  if (key === 'r' && isPressed) {
+  if (key === 'r') {
     requestRestart();
-  }
-  if (key === 'm' && isPressed) {
-    state.camera = { ...state.camera, reducedMotion: !state.camera.reducedMotion };
-  }
-  if (key === 'n' && isPressed) {
-    audio.toggleMuted();
   }
 }
 
 window.addEventListener('keydown', (event) => {
   audio.unlock();
+  if (event.repeat) return;
+  const key = event.key.toLowerCase();
+
+  if (key === 'f') {
+    event.preventDefault();
+    void toggleFullscreen();
+    return;
+  }
+  if (key === 'm') {
+    state.camera = { ...state.camera, reducedMotion: !state.camera.reducedMotion };
+    return;
+  }
+  if (key === 'n') {
+    audio.toggleMuted();
+    return;
+  }
+
   if (state.screen.phase === 'title') {
     if (isTitleStartKey(event.key)) {
       event.preventDefault();
       startGame();
+      return;
+    }
+    const directDifficulty = difficultyFromTitleKey(key);
+    if (directDifficulty) {
+      event.preventDefault();
+      setTitleDifficulty(directDifficulty);
+      return;
+    }
+    const difficultyStep = difficultyStepForKey(key);
+    if (difficultyStep !== 0) {
+      event.preventDefault();
+      setTitleDifficulty(cycleDifficulty(state.screen.difficulty, difficultyStep));
     }
     return;
   }
@@ -1756,15 +2099,18 @@ window.addEventListener('mousemove', (event) => {
   mouse.x = ((event.clientX - rect.left) / rect.width) * canvas.width;
   mouse.y = ((event.clientY - rect.top) / rect.height) * canvas.height;
 });
-function levelAxisAt(clientX: number, clientY: number): boolean {
+function canvasPointAtClient(clientX: number, clientY: number) {
   const rect = canvas.getBoundingClientRect();
-  const point = canvasPointFromClient(
+  return canvasPointFromClient(
     clientX,
     clientY,
     rect,
     canvas.width,
     canvas.height,
   );
+}
+function levelAxisAt(clientX: number, clientY: number): boolean {
+  const point = canvasPointAtClient(clientX, clientY);
   const index = upgradeAxisIndexAt(point, UPGRADE_AXES.length);
   if (index < 0) return false;
   state.upgradeSelection = index;
@@ -1775,8 +2121,25 @@ function levelAxisAt(clientX: number, clientY: number): boolean {
 window.addEventListener('pointerdown', (event) => {
   audio.unlock();
   if (state.screen.phase === 'title') {
+    const point = canvasPointAtClient(event.clientX, event.clientY);
+    const difficultyIndex = difficultyOptionIndexAt(point, DIFFICULTY_OPTIONS.length);
+    if (difficultyIndex >= 0) {
+      event.preventDefault();
+      setTitleDifficulty(DIFFICULTY_OPTIONS[difficultyIndex]);
+      return;
+    }
     event.preventDefault();
     startGame();
+    return;
+  }
+  if (state.paused) {
+    event.preventDefault();
+    setPaused(false);
+    return;
+  }
+  if (world.state.status !== 'playing') {
+    event.preventDefault();
+    returnToTitleFromRun();
     return;
   }
   if (levelAxisAt(event.clientX, event.clientY)) {
@@ -1793,11 +2156,13 @@ window.addEventListener('pointercancel', () => {
   mouse.down = false;
 });
 window.addEventListener('blur', () => {
-  mouse.down = false;
-  pressed.w = false;
-  pressed.a = false;
-  pressed.s = false;
-  pressed.d = false;
+  clearHeldInputs();
+  setPaused(true);
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  clearHeldInputs();
+  setPaused(true);
 });
 
 requestAnimationFrame(runGameLoop);

@@ -11,6 +11,10 @@ from the Warden to the Cinder Sovereign.
 
 *The title screen.*
 
+![Paused run with the pause panel](docs/screenshots/pause-panel.png)
+
+*The pause panel freezes the run and shows its stage, score, time, and kills.*
+
 ![Cinder combat in the Foundry arena](docs/screenshots/gameplay.png)
 
 *Combat in the Foundry arena, with enemy spawn warnings, XP pickups, power-ups, and the upgrade axis HUD.*
@@ -29,8 +33,10 @@ bun run dev
 ```
 
 Open **http://localhost:4173/** in a modern browser. The title screen appears
-first; press `Enter`, click, or press controller `A`/`Start` to begin. Click the
-canvas if keyboard or mouse input does not appear to focus.
+first. Choose **Easy**, **Normal**, or **Hard** with `1`-`3`, `A`/`D`, the
+arrow keys, a click on the difficulty pills, or D-pad left/right; then press
+`Enter`, click, or press controller `A`/`Start` to begin. Click the canvas if
+keyboard or mouse input does not appear to focus.
 
 To build the production bundle:
 
@@ -61,8 +67,8 @@ fans verification out into parallel gates:
 - deterministic replay, soak-load, and restart-latency checks;
 - the production build and its versioned `dist/` artifact;
 - a Playwright browser smoke test that loads the production bundle, starts a
-  run from the title screen, confirms the simulation advances, and fails on
-  console or HTTP errors;
+  run from the title screen, confirms pause/resume, focus safety, difficulty
+  selection, and returning to the title, and fails on console or HTTP errors;
 - a Docker build and container smoke test that checks the served app,
   `/build-info.json`, hashed-asset caching, and security headers.
 
@@ -105,9 +111,12 @@ for verification; manual runs do not publish an image or GitHub Release.
 | Surge | `Space` |
 | Select axis | `Q` / `E` or D-pad left/right |
 | Level selected axis | Controller `A`, `Enter`, `1`-`5`, or click an axis |
+| Pause / resume | `P` or `Escape` |
 | Toggle reduced motion | `M` |
+| Toggle fullscreen | `F` |
 | Toggle sound | `N` |
 | Restart run | `R` |
+| Return to title after a run | `Enter` or click |
 
 ### Controller
 
@@ -120,11 +129,13 @@ Standard-mapping gamepads are supported.
 | Surge | `B` or right bumper |
 | Select axis | D-pad left/right |
 | Level selected axis | `A` |
-| Restart run | `Start` |
+| Pause / resume | `Start` |
+| Retry from the summary | `Start` |
 
 ## How to play
 
-Press `Enter`, click, or press controller `A`/`Start` on the title screen to begin.
+Pick a difficulty on the title screen, then press `Enter`, click, or press
+controller `A`/`Start` to begin.
 
 1. **Survive the waves.** Each main wave is split into three mini-waves.
    Enemies spawn at warned points inside the arena; a pulsing ring and `!`
@@ -161,6 +172,22 @@ Press `Enter`, click, or press controller `A`/`Start` on the title screen to beg
    Forgeheart; stage three's **SLAGMAW**, stage four's **OBSIDIAN SERAPH**, and
    stage five's **CINDER SOVEREIGN** follow. The run is won only after all five
    bosses fall.
+
+### Pause, focus safety, and run recaps
+
+- Press `P` or `Escape` (or controller `Start`) during a run to freeze the
+  simulation, music, particles, and timers. The pause panel shows the current
+  stage, score, time, and kills. Resume with the same controls or a click.
+- The run pauses automatically when the window loses focus or the tab becomes
+  hidden, so alt-tabbing cannot cost you a run. Held movement, aim, and Surge
+  inputs are released while paused and the loop clock resets, so there is no
+  catch-up burst on resume.
+- The pause panel also exposes fullscreen (`F`), reduced motion (`M`), and
+  sound (`N`) toggles. Fullscreen fits the 16:9 canvas to the display.
+- Victory and defeat open a run recap with score, elapsed time, kills, best
+  kill-chain count, bosses defeated, difficulty, and every axis level. Press
+  `R` / controller `Start` to retry immediately, or `Enter` / click to return
+  to the title and choose another difficulty.
 
 ## Enemy roster
 
@@ -207,6 +234,10 @@ Press `Enter`, click, or press controller `A`/`Start` on the title screen to beg
   shown before each stage boss spawns.
 - **BOSS NAME / GEN / WEAK POINT** — the current boss identity, generation,
   and exposed module(s).
+- **PAUSED** — the frozen run's stage, score, time, and kills, plus the resume
+  and display controls.
+- **Run recap** — final score, time, kills, best chain, bosses, and build
+  levels after victory or defeat.
 
 ## Audio and effects
 
@@ -222,13 +253,17 @@ Press `Enter`, click, or press controller `A`/`Start` on the title screen to beg
 
 ## Difficulty, stages, and boss generations
 
-The simulation supports easy, normal, and hard difficulty tiers across a
-five-stage campaign. Stage one uses the Warden; hard runs face its Generation 2
-variant with a larger health pool and denser attack patterns. Stages two through
-five end with the dedicated Forgeheart, Slagmaw, Obsidian Seraph, and Cinder
-Sovereign bosses. Every stage adds exclusive enemy archetypes. Difficulty
-multipliers, enemy stats, stage pools, upgrades, wave budgets/rests, tuning
-constants, and boss data are consumed from `src/data/`.
+Choose the run difficulty on the title screen. Easy lightens enemy health,
+speed, projectile speed, and spawn budgets while lengthening telegraphs;
+Normal is the intended shift; Hard increases enemy pressure, shortens
+telegraphs, and selects the Warden's Generation 2 variant. The selected
+difficulty applies when the next run starts; `R` restarts keep the current
+run's difficulty, and returning to the title leaves that selection in place for
+you to change. The five-stage campaign's bosses are the Warden, Forgeheart,
+Slagmaw, Obsidian Seraph, and Cinder Sovereign. Every stage adds exclusive
+enemy archetypes. Difficulty multipliers, enemy stats, stage pools, upgrades,
+wave budgets/rests, tuning constants, and boss data are consumed from
+`src/data/`.
 
 ## Telemetry
 
