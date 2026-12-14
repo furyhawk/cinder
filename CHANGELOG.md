@@ -2,7 +2,7 @@
 
 All notable changes to Cinder are documented here.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-14
 
 ### Added
 
