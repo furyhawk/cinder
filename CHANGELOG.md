@@ -26,6 +26,8 @@ All notable changes to Cinder are documented here.
 
 ### Changed
 
+- Raised the health of all standard (non-boss) enemy archetypes by 25% for a
+  tougher Normal-difficulty baseline; boss health is unchanged.
 - Migrated linting to ESLint's flat config (`eslint.config.js`), updated the
   Vitest config import for Vite 8, and kept TypeScript on the
   typescript-eslint-supported 6.0 release.

@@ -1,7 +1,7 @@
 [
   {
     "id": "drone",
-    "hp": 12,
+    "hp": 15,
     "radius": 12,
     "speed": 130,
     "contactDamage": 12,
@@ -11,7 +11,7 @@
   },
   {
     "id": "runner",
-    "hp": 10,
+    "hp": 13,
     "radius": 11,
     "speed": 230,
     "contactDamage": 10,
@@ -21,7 +21,7 @@
   },
   {
     "id": "orbiter",
-    "hp": 22,
+    "hp": 28,
     "radius": 14,
     "speed": 150,
     "contactDamage": 12,
@@ -31,7 +31,7 @@
   },
   {
     "id": "charger",
-    "hp": 30,
+    "hp": 38,
     "radius": 16,
     "speed": 90,
     "contactDamage": 16,
@@ -41,7 +41,7 @@
   },
   {
     "id": "turret",
-    "hp": 26,
+    "hp": 33,
     "radius": 15,
     "speed": 0,
     "contactDamage": 10,
@@ -58,7 +58,7 @@
   },
   {
     "id": "spinner",
-    "hp": 34,
+    "hp": 43,
     "radius": 16,
     "speed": 110,
     "contactDamage": 12,
@@ -75,7 +75,7 @@
   },
   {
     "id": "splitter",
-    "hp": 28,
+    "hp": 35,
     "radius": 17,
     "speed": 120,
     "contactDamage": 12,
@@ -89,7 +89,7 @@
   },
   {
     "id": "lancer",
-    "hp": 20,
+    "hp": 25,
     "radius": 14,
     "speed": 170,
     "contactDamage": 10,
@@ -106,7 +106,7 @@
   },
   {
     "id": "weaver",
-    "hp": 18,
+    "hp": 23,
     "radius": 13,
     "speed": 165,
     "contactDamage": 11,
@@ -116,7 +116,7 @@
   },
   {
     "id": "bomber",
-    "hp": 42,
+    "hp": 53,
     "radius": 19,
     "speed": 95,
     "contactDamage": 20,
@@ -133,7 +133,7 @@
   },
   {
     "id": "sentinel",
-    "hp": 46,
+    "hp": 58,
     "radius": 18,
     "speed": 70,
     "contactDamage": 15,
@@ -150,7 +150,7 @@
   },
   {
     "id": "mortar",
-    "hp": 40,
+    "hp": 50,
     "radius": 20,
     "speed": 45,
     "contactDamage": 16,
@@ -167,7 +167,7 @@
   },
   {
     "id": "juggernaut",
-    "hp": 90,
+    "hp": 113,
     "radius": 25,
     "speed": 60,
     "contactDamage": 24,
@@ -184,7 +184,7 @@
   },
   {
     "id": "brute",
-    "hp": 130,
+    "hp": 163,
     "radius": 27,
     "speed": 50,
     "contactDamage": 26,
@@ -201,7 +201,7 @@
   },
   {
     "id": "archer",
-    "hp": 32,
+    "hp": 40,
     "radius": 14,
     "speed": 140,
     "contactDamage": 12,
@@ -218,7 +218,7 @@
   },
   {
     "id": "shade",
-    "hp": 36,
+    "hp": 45,
     "radius": 15,
     "speed": 190,
     "contactDamage": 15,
@@ -235,7 +235,7 @@
   },
   {
     "id": "prism",
-    "hp": 65,
+    "hp": 81,
     "radius": 20,
     "speed": 40,
     "contactDamage": 18,
@@ -252,7 +252,7 @@
   },
   {
     "id": "marauder",
-    "hp": 55,
+    "hp": 69,
     "radius": 18,
     "speed": 175,
     "contactDamage": 18,
@@ -269,7 +269,7 @@
   },
   {
     "id": "voidling",
-    "hp": 70,
+    "hp": 88,
     "radius": 21,
     "speed": 90,
     "contactDamage": 20,
