@@ -57,6 +57,7 @@ function worldFixture(): WorldState {
     },
     killCount: 0,
     score: 0,
+    grazeCount: 0,
     rng: 0,
     arena: {
       currentLayoutId: 'foundry_ring',

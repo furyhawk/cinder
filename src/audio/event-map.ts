@@ -13,6 +13,10 @@ export function soundForSimEvent(event: SimEvent): SoundEffect | null {
       return 'enemy_died';
     case 'player_hit':
       return 'player_hit';
+    case 'shield_absorbed':
+      return 'shield_absorb';
+    case 'graze':
+      return 'graze';
     case 'surge_used':
       return 'surge';
     case 'pickup':

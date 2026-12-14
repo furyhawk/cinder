@@ -11,7 +11,7 @@
     "id": "shields",
     "axis": "shields",
     "label": "Shields",
-    "description": "+25 max HP and repair",
+    "description": "+25 max HP and a blocking shield charge",
     "cost": 7,
     "costStep": 2
   },

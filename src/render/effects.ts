@@ -86,6 +86,10 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
       );
     case 'player_hit':
       return createParticleBurst(x, y, NEON.red, 12, 130, 420, event.tick);
+    case 'shield_absorbed':
+      return createParticleBurst(x, y, NEON.green, 14, 170, 430, event.tick);
+    case 'graze':
+      return createParticleBurst(x, y, NEON.cyanBright, 4, 75, 190, event.tick);
     case 'surge_used':
       return createParticleBurst(x, y, NEON.cyanBright, 20, 210, 520, event.tick);
     case 'pickup':
@@ -133,6 +137,8 @@ export function cameraTraumaForSimEvent(event: SimEvent): number {
       return 0.45;
     case 'player_hit':
       return 0.2;
+    case 'shield_absorbed':
+      return 0.14;
     case 'powerup_collected':
       return 0.15;
     case 'boss_hit':

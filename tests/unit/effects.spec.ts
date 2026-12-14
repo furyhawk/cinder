@@ -32,6 +32,8 @@ describe('event-driven visual effects', () => {
     expect(particlesForSimEvent(event('player_fire')).length).toBeGreaterThan(0);
     expect(particlesForSimEvent(event('missile_fire', 1, 10, 20, { count: 4 })).length).toBeGreaterThan(6);
     expect(particlesForSimEvent(event('player_hit')).length).toBeGreaterThan(0);
+    expect(particlesForSimEvent(event('shield_absorbed')).length).toBeGreaterThan(0);
+    expect(particlesForSimEvent(event('graze')).length).toBeGreaterThan(0);
     expect(particlesForSimEvent(event('surge_used')).length).toBeGreaterThan(0);
     expect(particlesForSimEvent(event('boss_module_destroyed')).length).toBeGreaterThan(0);
     expect(particlesForSimEvent(event('arena_mutate', 1, 0, 0, { phase: 'mutated' })).length).toBeGreaterThan(0);
@@ -42,6 +44,7 @@ describe('event-driven visual effects', () => {
     expect(cameraTraumaForSimEvent(event('enemy_died'))).toBeGreaterThan(0);
     expect(cameraTraumaForSimEvent(event('boss_module_destroyed'))).toBeGreaterThan(0.4);
     expect(cameraTraumaForSimEvent(event('boss_warning', 1, 0, 0, { phase: 'warning' }))).toBeGreaterThan(0);
+    expect(cameraTraumaForSimEvent(event('shield_absorbed'))).toBeGreaterThan(0);
     expect(cameraTraumaForSimEvent(event('pickup'))).toBe(0);
   });
 });

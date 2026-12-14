@@ -13,6 +13,8 @@ describe('audio event mapping', () => {
     expect(soundForSimEvent(event('enemy_hit'))).toBe('enemy_hit');
     expect(soundForSimEvent(event('enemy_died'))).toBe('enemy_died');
     expect(soundForSimEvent(event('player_hit'))).toBe('player_hit');
+    expect(soundForSimEvent(event('shield_absorbed'))).toBe('shield_absorb');
+    expect(soundForSimEvent(event('graze'))).toBe('graze');
     expect(soundForSimEvent(event('surge_used'))).toBe('surge');
     expect(soundForSimEvent(event('pickup'))).toBe('pickup');
     expect(soundForSimEvent(event('powerup_dropped'))).toBe('powerup_drop');

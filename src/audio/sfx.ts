@@ -6,6 +6,8 @@ export type SoundEffect =
   | 'enemy_hit'
   | 'enemy_died'
   | 'player_hit'
+  | 'shield_absorb'
+  | 'graze'
   | 'surge'
   | 'pickup'
   | 'powerup'
@@ -34,6 +36,8 @@ const EFFECT_COOLDOWNS_MS: Partial<Record<SoundEffect, number>> = {
   player_fire: 70,
   missile_fire: 90,
   enemy_hit: 45,
+  graze: 45,
+  shield_absorb: 80,
   boss_hit: 60,
   arena_telegraph: 250,
   boss_telegraph: 300,
@@ -137,6 +141,13 @@ export class AudioEngine {
       case 'player_hit':
         this.tone({ startFrequency: 130, endFrequency: 55, duration: 0.24, gain: 0.13, type: 'sine' });
         this.noise(0.11, 420, 0.07);
+        break;
+      case 'shield_absorb':
+        this.tone({ startFrequency: 520, endFrequency: 880, duration: 0.15, gain: 0.07, type: 'triangle' });
+        this.noise(0.08, 1500, 0.03);
+        break;
+      case 'graze':
+        this.tone({ startFrequency: 1320, endFrequency: 1760, duration: 0.045, gain: 0.025, type: 'sine' });
         break;
       case 'surge':
         this.tone({ startFrequency: 180, endFrequency: 900, duration: 0.2, gain: 0.08, type: 'sawtooth' });

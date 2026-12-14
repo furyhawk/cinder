@@ -7,6 +7,8 @@
   Crucible Spire, each with a dedicated boss (Warden, Forgeheart, Slagmaw,
   Obsidian Seraph, Cinder Sovereign).
 - Five fixed upgrade axes: Speed, Shields, Missiles, Blaster, and Surge.
+- Shield charges absorb one hit before HP; near-miss enemy fire grants graze
+  XP and a Surge-cooldown refund once per projectile while vulnerable.
 - Easy, normal, and hard difficulty tiers sourced from `src/data/difficulty.json`.
 - The card/deck offer system is shelved; `setDeck` remains only as a guarded
   compatibility hook.

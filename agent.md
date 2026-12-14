@@ -142,6 +142,15 @@ Git.
 - Gamepad right-stick aiming auto-fires. Controller A is confirm/UI input.
 - Surge dashes along the aim direction, grants temporary invulnerability, and
   damages enemies along the path.
+- Shields are spent as blocking charges before health: each Shields level
+  grants one charge and 25 max HP. A blocked hit resets the chain and starts
+  the normal short invulnerability window, so one burst cannot drain every
+  charge at once. Shield absorption emits `shield_absorbed`.
+- Enemy and boss projectiles that pass outside the collision hull but inside
+  `player.radius + projectile.radius + GRAZE_MARGIN_PX` produce one `graze`
+  per projectile when the player is vulnerable. A graze grants 1 XP and
+  subtracts `GRAZE_SURGE_REFUND_MS` (90 ms) from Surge cooldown, floored at
+  zero. `WorldState.grazeCount` feeds the HUD and run recap.
 - Enemy waves spawn inside the active arena after a visible 600 ms warning. The
   warning suppresses movement and contact damage. Spawn points are distributed
   with deterministic farthest-point sampling.

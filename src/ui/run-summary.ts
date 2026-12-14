@@ -10,6 +10,7 @@ export interface RunSummary {
   score: number;
   kills: number;
   bestChain: number;
+  grazes: number;
   timeMs: number;
   axisLevels: Record<UpgradeAxis, number>;
 }
@@ -30,6 +31,7 @@ export function createRunSummary(worldState: WorldState, bestChain: number): Run
     score: Math.max(0, worldState.score),
     kills: Math.max(0, worldState.killCount),
     bestChain: Math.max(0, Math.floor(bestChain)),
+    grazes: Math.max(0, worldState.grazeCount ?? 0),
     timeMs: Math.max(0, worldState.tick) * (1000 / 60),
     axisLevels: { ...worldState.axisLevels },
   };

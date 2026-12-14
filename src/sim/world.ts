@@ -178,6 +178,8 @@ export interface SimEvent {
     | 'enemy_hit'
     | 'enemy_died'
     | 'player_hit'
+    | 'shield_absorbed'
+    | 'graze'
     | 'surge_used'
     | 'pickup'
     | 'boss_phase'
@@ -241,6 +243,8 @@ export interface ProjectileState {
   owner: 'player' | 'enemy' | 'boss';
   /** Presentation hint; never used for simulation decisions. */
   kind?: 'blaster' | 'missile' | 'enemy' | 'boss';
+  /** A near miss is rewarded only once for each projectile. */
+  grazed?: boolean;
 }
 
 export interface EnemyState {
@@ -336,6 +340,8 @@ export interface WorldState {
   axisLevels: Record<UpgradeAxis, number>;
   killCount: number;
   score: number;
+  /** Near-miss enemy shots that refunded Surge cooldown this run. */
+  grazeCount: number;
   rng: number;
   arena: MutationState;
   chain: ChainState;
@@ -402,6 +408,10 @@ export const WAVE_BREATHING_ROOM_MS = 4500;
 export const MINI_WAVES_PER_WAVE = 3;
 /** Short beat between mini-waves so each new group gets a readable entrance. */
 export const MINI_WAVE_BREAK_MS = 300;
+/** Extra clearance beyond the collision hull that counts as a near miss. */
+export const GRAZE_MARGIN_PX = 18;
+/** Surge cooldown removed by one vulnerable, once-per-projectile near miss. */
+export const GRAZE_SURGE_REFUND_MS = 90;
 const DEFAULT_ARENA_INTERVAL_MS = TUNING.arenaMutationIntervalSeconds * 1000;
 const DEFAULT_ARENA_TELEGRAPH_MS = TUNING.arenaTelegraphMs;
 const DEFAULT_ARENA_MIN_RADIUS = 160;
@@ -628,6 +638,7 @@ function createInitialState(seed: string, difficulty: Difficulty, layouts: Arena
     },
     killCount: 0,
     score: 0,
+    grazeCount: 0,
     rng: 0,
     arena: createMutationState(layouts[0]?.id ?? 'foundry_ring'),
     chain: createChainState(),
@@ -1151,6 +1162,58 @@ function emitShockRing(state: WorldState, x: number, y: number, events: SimEvent
       state.enemies.splice(index, 1);
       events.push({ type: 'enemy_died', tick: state.tick, x: enemy.x, y: enemy.y, data: { kind: enemy.kind } });
     }
+  }
+}
+
+/**
+ * Routes a confirmed, vulnerable player hit through shield charges first and
+ * health second. Callers check player invulnerability and remove any consumed
+ * projectile or contact source around this call.
+ */
+function applyPlayerDamage(
+  state: WorldState,
+  events: SimEvent[],
+  rawDamage: number,
+  source: 'projectile' | 'contact',
+  kind: string,
+  invulnerabilityMs: number,
+): void {
+  const player = state.player;
+  state.chain = onDamageTaken();
+  player.invuln = invulnerabilityMs;
+
+  if (player.shield > 0) {
+    player.shield -= 1;
+    events.push({
+      type: 'shield_absorbed',
+      tick: state.tick,
+      x: player.x,
+      y: player.y,
+      data: { remaining: player.shield, source, kind },
+    });
+    return;
+  }
+
+  player.hp -= rawDamage * (1 + state.cardEffects.contactDamageTakenMul);
+  events.push({
+    type: 'player_hit',
+    tick: state.tick,
+    x: player.x,
+    y: player.y,
+    data: { hp: player.hp, source, kind },
+  });
+  if (player.hp <= 0 && !state.reviveUsed && state.cardEffects.reviveHp > 0) {
+    state.reviveUsed = true;
+    player.hp = state.cardEffects.reviveHp;
+  } else if (player.hp <= 0) {
+    state.status = 'lost';
+    events.push({
+      type: 'run_ended',
+      tick: state.tick,
+      x: player.x,
+      y: player.y,
+      data: { outcome: 'defeat' },
+    });
   }
 }
 
@@ -1907,26 +1970,42 @@ export function createWorld(
         player.invuln <= 0 &&
         distanceSquared(projectile.x, projectile.y, player.x, player.y) <= (projectile.radius + player.radius) ** 2
       ) {
-        player.hp -= projectile.damage * (1 + state.cardEffects.contactDamageTakenMul);
-        state.chain = onDamageTaken();
-        player.invuln = 80;
+        applyPlayerDamage(state, events, projectile.damage, 'projectile', projectile.owner, 80);
         state.projectiles.splice(index, 1);
-        events.push({
-          type: 'player_hit',
-          tick: state.tick,
-          x: player.x,
-          y: player.y,
-          data: { hp: player.hp, source: 'projectile', kind: projectile.owner },
-        });
-        if (player.hp <= 0 && !state.reviveUsed && state.cardEffects.reviveHp > 0) {
-          state.reviveUsed = true;
-          player.hp = state.cardEffects.reviveHp;
-        } else if (player.hp <= 0) {
-          state.status = 'lost';
-          events.push({ type: 'run_ended', tick: state.tick, x: player.x, y: player.y, data: { outcome: 'defeat' } });
-        }
         index -= 1;
         continue;
+      }
+
+      if (projectile.owner !== 'player' && !projectile.grazed && player.invuln <= 0) {
+        const hullRange = projectile.radius + player.radius;
+        const grazeRange = hullRange + GRAZE_MARGIN_PX;
+        const projectileDistanceSq = distanceSquared(
+          projectile.x,
+          projectile.y,
+          player.x,
+          player.y,
+        );
+        if (
+          projectileDistanceSq > hullRange * hullRange &&
+          projectileDistanceSq <= grazeRange * grazeRange
+        ) {
+          projectile.grazed = true;
+          state.grazeCount += 1;
+          state.xp += 1;
+          const cooldownBefore = player.surgeCooldown;
+          player.surgeCooldown = Math.max(0, player.surgeCooldown - GRAZE_SURGE_REFUND_MS);
+          events.push({
+            type: 'graze',
+            tick: state.tick,
+            x: player.x,
+            y: player.y,
+            data: {
+              refundMs: cooldownBefore - player.surgeCooldown,
+              count: state.grazeCount,
+              kind: projectile.owner,
+            },
+          });
+        }
       }
 
       if (projectile.life <= 0) {
@@ -2095,23 +2174,7 @@ export function createWorld(
       }
 
       if (player.invuln <= 0 && distance < (enemy.radius + player.radius + 2)) {
-        player.hp -= enemy.contactDamage * (1 + state.cardEffects.contactDamageTakenMul);
-        state.chain = onDamageTaken();
-        player.invuln = 100;
-        events.push({
-          type: 'player_hit',
-          tick: state.tick,
-          x: player.x,
-          y: player.y,
-          data: { hp: player.hp, source: 'contact', kind: enemy.kind },
-        });
-        if (player.hp <= 0 && !state.reviveUsed && state.cardEffects.reviveHp > 0) {
-          state.reviveUsed = true;
-          player.hp = state.cardEffects.reviveHp;
-        } else if (player.hp <= 0) {
-          state.status = 'lost';
-          events.push({ type: 'run_ended', tick: state.tick, x: player.x, y: player.y, data: { outcome: 'defeat' } });
-        }
+        applyPlayerDamage(state, events, enemy.contactDamage, 'contact', enemy.kind, 100);
       }
     }
 
