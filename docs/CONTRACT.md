@@ -41,7 +41,7 @@ publish the Docker image and create the GitHub Release from the changelog.
 
 - `src/sim/` is renderer-free and must not use `Math.random`, `Date.now`, or
   `performance.now` (the benchmark exception in `src/sim/metrics` is documented
-  in `.eslintrc.cjs`).
+  in `eslint.config.js`).
 - DOM and gamepad one-shot actions (upgrade purchases and restarts) are queued
   and consumed inside fixed simulation steps.
 - Same seed plus same input log must produce identical replay hashes.

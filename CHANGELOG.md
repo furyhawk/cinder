@@ -26,6 +26,9 @@ All notable changes to Cinder are documented here.
 
 ### Changed
 
+- Migrated linting to ESLint's flat config (`eslint.config.js`), updated the
+  Vitest config import for Vite 8, and kept TypeScript on the
+  typescript-eslint-supported 6.0 release.
 - Pausing resets the fixed-step loop clock and clears held movement/aim/Surge
   input, preventing a catch-up burst or stuck input after a pause.
 - The title screen now advertises difficulty and utility shortcuts, and the

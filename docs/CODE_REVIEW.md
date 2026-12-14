@@ -106,7 +106,7 @@ determinism/validation guardrails.
   - Test: Extend ranged-attack coverage to include spinner.
 
 - [x] **Fix determinism lint and eliminate out-of-band simulation mutations**
-  - Location: [.eslintrc.cjs](../.eslintrc.cjs:18), [src/sim/metrics/restart-latency.ts](../src/sim/metrics/restart-latency.ts:22), [src/main.ts](../src/main.ts:1593), [src/main.ts](../src/main.ts:1689)
+  - Location: [eslint.config.js](../eslint.config.js:33), [src/sim/metrics/restart-latency.ts](../src/sim/metrics/restart-latency.ts:22), [src/main.ts](../src/main.ts:1593), [src/main.ts](../src/main.ts:1689)
   - Issue: `no-restricted-globals` with dotted names does not match member
     expressions; a `src/sim` probe using `Math.random()`, `Date.now()` and
     `performance.now()` passed lint. `restart-latency.ts` uses `performance.now()`

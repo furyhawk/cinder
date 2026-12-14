@@ -15,9 +15,7 @@ describe('chain multiplier', () => {
   });
 
   it('resets on damage and timeout', () => {
-    let state = createChainState();
-    state = onKill(state);
-    state = onDamageTaken();
+    let state = onDamageTaken();
     expect(state.multiplier).toBe(1);
     expect(state.count).toBe(0);
 
