@@ -401,7 +401,7 @@ export function damageBossRuntime(
 
   let targetModuleId: string | null = null;
   let destroyedModuleId: string | null = null;
-  let dealt = 0;
+  let dealt: number;
 
   if (target) {
     const before = target.hp;
