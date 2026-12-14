@@ -2,6 +2,34 @@
 
 All notable changes to Cinder are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Added parallel CI gates for lint/typecheck, tests, deterministic replay, soak,
+  restart latency, production build, Playwright browser smoke, and Docker
+  container smoke, with one aggregate `Verify` check.
+- Added a production-bundle Playwright smoke test covering title-screen pause,
+  Enter-to-start, simulation progress, and console/HTTP failures.
+- Added a container smoke test for the served app, build metadata, asset
+  caching, and security headers.
+
+### Changed
+
+- CI now uses the Bun version pinned in `package.json`, caches tool downloads,
+  cancels superseded pull-request runs, and applies per-job timeouts and
+  read-only permissions by default.
+- Docker builds on every push and pull request; only `v*` tags publish to Docker
+  Hub after a version/changelog preflight. Published images embed commit and CI
+  run metadata, include provenance and SBOM attestations, and the GitHub Release
+  is generated automatically from the matching `CHANGELOG.md` section.
+- Added Dependabot version update groups for GitHub Actions and Bun packages.
+
+### Verification
+
+- `bun run verify`, the Playwright browser smoke test, and the release-check
+  unit tests pass locally.
+
 ## [0.10.0] - 2026-12-14
 
 ### Added

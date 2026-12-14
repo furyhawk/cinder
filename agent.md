@@ -18,6 +18,8 @@ Primary references:
 - `.github/instructions/deterministic-sim.instructions.md` - mandatory
   simulation rules.
 - `CHANGELOG.md` - user-visible changes and released versions.
+- `.github/workflows/ci.yml` - parallel CI gates, container checks, and
+  release automation.
 
 ## First Checks
 
@@ -40,6 +42,15 @@ bun run verify
 restart-latency, and a production build. A change that affects the simulation is
 not complete until this gate passes.
 
+For UI, input, or presentation changes, also run the production browser smoke
+test. Install Chromium once, then build and test:
+
+```bash
+bunx playwright install chromium
+bun run build
+bun run test:browser
+```
+
 Useful focused commands:
 
 ```bash
@@ -49,6 +60,9 @@ bun run sim:replay --ticks 2000
 bun run sim:soak --ticks 1000 --entities 120
 bun run restart:latency --iterations 200
 bun run report:build
+bun run test:browser
+bun run smoke:container cinder:ci
+bun run release:check vX.Y.Z
 ```
 
 Run the app with:
@@ -160,13 +174,18 @@ Git.
 - Canvas is fixed at 1280x720; HUD and axis-bar hitboxes must match their
   rendered coordinates.
 - After gameplay changes, run `bun run verify`, not only `bun run test`.
+- After UI, input, or presentation changes, run `bun run build && bun run
+  test:browser`. CI runs the same Playwright smoke test against the production
+  bundle.
 
 ## Browser Verification
 
 For visual or input-flow changes, run the dev server and check the live canvas.
 Headless Chrome can be used for screenshots and DevTools evaluation. The app
 exposes `window.__cinderDebug` with `world`, `runtime`, `mouse`, and `audio` when
-loaded with `?debug`.
+loaded with `?debug`. The automated Playwright smoke test lives in
+`tests/browser/smoke.browser.ts`; extend it for new browser-visible features
+rather than relying only on manual checks.
 
 Check at minimum:
 
@@ -182,7 +201,8 @@ Check at minimum:
 3. Make the smallest coherent change that solves the request.
 4. Add or update regression coverage.
 5. Run focused tests while iterating.
-6. Run `bun run verify` before submitting.
+6. Run `bun run verify` before submitting; add `bun run build && bun run
+   test:browser` for browser-visible changes.
 7. Update `README.md`, `CHANGELOG.md`, or data files when behavior or controls
    change.
 8. Check `git status` and `git diff --check`; avoid unrelated edits.
@@ -193,12 +213,14 @@ Releases use semantic-ish versioning and annotated Git tags. For a release:
 
 1. Update `package.json` and `CHANGELOG.md`.
 2. Regenerate `docs/BUILD_REPORT.md` with `bun run report:build`.
-3. Run `bun run verify`.
+3. Run `bun run verify` and `bun run release:check vX.Y.Z`.
 4. Commit as `chore(release): vX.Y.Z`.
 5. Create an annotated tag: `git tag -a vX.Y.Z -m "Cinder vX.Y.Z - ..."`.
 6. Push the branch and tag.
-7. Create a GitHub release with `gh release create`.
-8. Confirm CI succeeds for both the branch and tag.
+7. Confirm the tag's CI run passes every gate. CI verifies that the tag matches
+   `package.json` and `CHANGELOG.md`, publishes the Docker image, then creates
+   the GitHub release from the matching changelog section. Do not create a
+   duplicate release manually; fix a failed gate and rerun the workflow instead.
 
 ## Communication
 

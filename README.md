@@ -50,19 +50,42 @@ The game is then available at **http://localhost:8787/**. Override the host port
 with `CINDER_PORT`, for example `CINDER_PORT=9000 docker compose up --build -d`.
 Stop the deployment with `docker compose down`.
 
-### Docker Hub CI/CD
+### CI/CD
 
-The `CI` GitHub Actions workflow verifies every pull request and push. After a
-successful verification of a `v*` release tag, it builds and publishes the
-production image to Docker Hub as:
+The `CI` GitHub Actions workflow runs on every pull request, push to `main`,
+and manual dispatch. It installs the Bun version pinned in `package.json` and
+fans verification out into parallel gates:
+
+- lint and typecheck;
+- unit, simulation, and feel tests;
+- deterministic replay, soak-load, and restart-latency checks;
+- the production build and its versioned `dist/` artifact;
+- a Playwright browser smoke test that loads the production bundle, starts a
+  run from the title screen, confirms the simulation advances, and fails on
+  console or HTTP errors;
+- a Docker build and container smoke test that checks the served app,
+  `/build-info.json`, hashed-asset caching, and security headers.
+
+The `Verify` job aggregates these gates and fails if any gate fails or is
+skipped, so it can be used as the required status check. It uses the Bun
+version pinned by `packageManager`, cancels superseded pull-request runs, and
+runs with read-only repository permissions by default.
+
+A `v*` release tag must match the `package.json` version and have a matching
+`CHANGELOG.md` section before the release is published. After all gates pass,
+the workflow builds and publishes the production image to Docker Hub as:
 
 ```text
 docker.io/<DOCKERHUB_USERNAME>/cinder
 ```
 
 Published tags include semantic version tags such as `0.10.0` and `0.10`, plus
-the commit SHA (`sha-*`). Branch pushes and pull requests are verified but never
-log in to or push to Docker Hub.
+the commit SHA (`sha-*`). Images embed the commit SHA and CI run number and
+include provenance and SBOM attestations. After the image is published, the
+workflow creates the GitHub Release from the matching changelog section; an
+existing release is left untouched. Branch pushes and pull requests are
+verified, including the container smoke test, but never log in to or push to
+Docker Hub.
 
 Configure these GitHub Actions repository secrets before publishing:
 
@@ -70,7 +93,7 @@ Configure these GitHub Actions repository secrets before publishing:
 - `DOCKERHUB_TOKEN` — Docker Hub access token with read/write permission.
 
 The workflow can also be run manually from **Actions → CI → Run workflow**
-for verification; manual runs do not publish a Docker image.
+for verification; manual runs do not publish an image or GitHub Release.
 
 ## Controls
 
@@ -239,6 +262,24 @@ bun run test       # unit, simulation, and feel tests
 bun run verify     # lint, typecheck, tests, replay, soak, latency, build
 bun run perf:frame # frame-budget smoke check
 ```
+
+The browser smoke test runs against the production build. Install Playwright's
+Chromium once (`--with-deps` on Linux), then build and run it:
+
+```bash
+bunx playwright install chromium
+bun run build
+bun run test:browser
+```
+
+To validate a container image locally (requires Docker):
+
+```bash
+docker build -t cinder:ci .
+bun run smoke:container cinder:ci
+```
+
+Check a release tag before pushing it with `bun run release:check vX.Y.Z`.
 
 Agent and contributor workflow details are in [`agent.md`](agent.md).
 

@@ -7,6 +7,12 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
+
+ARG GITHUB_SHA
+ARG GITHUB_RUN_NUMBER
+ENV GITHUB_SHA=${GITHUB_SHA} \
+    GITHUB_RUN_NUMBER=${GITHUB_RUN_NUMBER}
+
 RUN bun run build
 
 FROM nginx:1.27-alpine AS runtime

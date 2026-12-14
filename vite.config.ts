@@ -23,9 +23,9 @@ const packageJson = JSON.parse(
 ) as PackageJson;
 const buildInfo = {
   version: packageJson.version,
-  commit: process.env.GITHUB_SHA?.slice(0, 8) ?? readGitCommit(),
-  buildNumber: process.env.GITHUB_RUN_NUMBER ?? 'local',
-  builtAt: process.env.BUILD_TIME ?? new Date().toISOString(),
+  commit: process.env.GITHUB_SHA?.slice(0, 8) || readGitCommit(),
+  buildNumber: process.env.GITHUB_RUN_NUMBER || 'local',
+  builtAt: process.env.BUILD_TIME || new Date().toISOString(),
 };
 
 export default defineConfig({

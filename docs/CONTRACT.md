@@ -26,6 +26,16 @@ store integration, and a level editor remain out of scope.
 - `bun run sim:soak --ticks 1000 --entities 120`
 - `bun run restart:latency --iterations 200`
 - `bun run report:build`
+- `bun run build && bun run test:browser` (Playwright smoke of the production
+  bundle; requires Chromium)
+- `bun run smoke:container cinder:ci` (CI builds and smoke-tests the container
+  image; requires Docker)
+- `bun run release:check vX.Y.Z` (tag must match `package.json` and
+  `CHANGELOG.md`)
+
+CI runs the `verify` gates in parallel alongside the browser and container
+smoke tests. The aggregate `Verify` job is the merge gate; release tags then
+publish the Docker image and create the GitHub Release from the changelog.
 
 ## Determinism rules
 
