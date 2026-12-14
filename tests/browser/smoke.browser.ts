@@ -6,11 +6,34 @@ interface CinderDebug {
     screen: { phase: 'title' | 'playing'; difficulty: 'easy' | 'normal' | 'hard' };
   };
   world: {
+    applyUpgrade(axis: 'shields' | 'speed' | 'missiles' | 'blaster' | 'surge'): void;
     state: {
       tick: number;
       status: string;
       difficulty: 'easy' | 'normal' | 'hard';
       score: number;
+      grazeCount: number;
+      xp: number;
+      enemies: unknown[];
+      projectiles: Array<{
+        x: number;
+        y: number;
+        vx: number;
+        vy: number;
+        radius: number;
+        damage: number;
+        life: number;
+        owner: 'player' | 'enemy' | 'boss';
+      }>;
+      player: {
+        x: number;
+        y: number;
+        radius: number;
+        hp: number;
+        shield: number;
+        invuln: number;
+        surgeCooldown: number;
+      };
     };
   };
 }
@@ -90,6 +113,90 @@ test('production bundle starts from the title screen and advances the simulation
   await page.locator('canvas').click({ position: { x: 640, y: 360 } });
   await expect.poll(() => page.evaluate(() => window.__cinderDebug?.runtime.paused)).toBe(false);
 
+  expect(errors).toEqual([]);
+});
+
+test('shield charges and grazes are wired in the production bundle', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+
+  await page.goto('/?debug');
+  await expect
+    .poll(() => page.evaluate(() => Boolean(window.__cinderDebug)))
+    .toBe(true);
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.world.state.tick ?? 0))
+    .toBeGreaterThan(0);
+
+  const before = await page.evaluate(() => {
+    const debug = window.__cinderDebug;
+    if (!debug) throw new Error('debug bridge is missing');
+    const state = debug.world.state;
+    state.enemies.length = 0;
+    state.projectiles.length = 0;
+    state.xp = 100;
+    debug.world.applyUpgrade('shields');
+    state.player.invuln = 0;
+    state.player.surgeCooldown = 300;
+    state.projectiles.push({
+      x: state.player.x + state.player.radius + 13,
+      y: state.player.y,
+      vx: 0,
+      vy: 0,
+      radius: 4,
+      damage: 20,
+      life: 1000,
+      owner: 'enemy',
+    });
+    return {
+      hp: state.player.hp,
+      shield: state.player.shield,
+      xp: state.xp,
+      grazeCount: state.grazeCount,
+    };
+  });
+  expect(before.shield).toBe(1);
+
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.world.state.grazeCount))
+    .toBe(before.grazeCount + 1);
+  const afterGraze = await page.evaluate(() => {
+    const state = window.__cinderDebug?.world.state;
+    if (!state) throw new Error('debug bridge is missing');
+    return {
+      xp: state.xp,
+      surgeCooldown: state.player.surgeCooldown,
+      hp: state.player.hp,
+    };
+  });
+  expect(afterGraze.xp).toBe(before.xp + 1);
+  expect(afterGraze.surgeCooldown).toBeLessThan(210);
+  expect(afterGraze.hp).toBe(before.hp);
+
+  await page.evaluate(() => {
+    const debug = window.__cinderDebug;
+    if (!debug) throw new Error('debug bridge is missing');
+    const state = debug.world.state;
+    state.player.invuln = 0;
+    state.projectiles.push({
+      x: state.player.x,
+      y: state.player.y,
+      vx: 0,
+      vy: 0,
+      radius: 4,
+      damage: 20,
+      life: 1000,
+      owner: 'enemy',
+    });
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.world.state.player.shield))
+    .toBe(0);
+  expect(await page.evaluate(() => window.__cinderDebug?.world.state.player.hp)).toBe(before.hp);
   expect(errors).toEqual([]);
 });
 

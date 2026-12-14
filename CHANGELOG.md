@@ -6,6 +6,15 @@ All notable changes to Cinder are documented here.
 
 ### Added
 
+- Made the Shields axis functional: each level now adds a charge that absorbs
+  one projectile or contact hit before HP is reduced, with shield-break audio,
+  particles, screen feedback, a player bubble, and an `SHD` HUD readout.
+- Added a graze mechanic: near-miss enemy and boss shots grant 1 XP and refund
+  90 ms of Surge cooldown once per projectile while vulnerable, with a HUD
+  counter, run-recap stat, sound, particles, and an expanding player pulse.
+- Added a dynamic aim reticle and arena cursor treatment, an invulnerability
+  halo, distinct vector silhouettes for every core enemy archetype,
+  damaged-only enemy health bars, and distinct boss-projectile coloring.
 - Added a title-screen difficulty selector for Easy, Normal, and Hard runs,
   with keyboard, D-pad, and clickable-pill controls; the chosen tier now
   applies to newly started runs and Hard uses the Generation 2 Warden.
@@ -26,6 +35,8 @@ All notable changes to Cinder are documented here.
 
 ### Changed
 
+- Raised the health of all standard (non-boss) enemy archetypes by 25% for a
+  tougher Normal-difficulty baseline; boss health is unchanged.
 - Migrated linting to ESLint's flat config (`eslint.config.js`), updated the
   Vitest config import for Vite 8, and kept TypeScript on the
   typescript-eslint-supported 6.0 release.

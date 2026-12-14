@@ -43,16 +43,25 @@ describe('wave progression after early kills', () => {
     world.state.player.hp = 1_000_000;
     world.state.player.maxHp = 1_000_000;
 
-    for (let tick = 0; tick < 300; tick += 1) {
+    let sawNextWaveEnemies = false;
+    for (let tick = 0; tick < 600; tick += 1) {
       const target = world.state.enemies[0];
       const aimX = target ? target.x - world.state.player.x : 1;
       const aimY = target ? target.y - world.state.player.y : 0;
       world.step(createInputFrame(tick, { aimX, aimY, fire: true }));
+      if (
+        world.state.killCount >= 2 &&
+        world.state.wave >= 3 &&
+        world.state.enemies.length > 0
+      ) {
+        sawNextWaveEnemies = true;
+        break;
+      }
     }
 
     expect(world.state.killCount).toBeGreaterThanOrEqual(2);
     expect(world.state.wave).toBeGreaterThanOrEqual(3);
-    expect(world.state.enemies.length).toBeGreaterThan(0);
+    expect(sawNextWaveEnemies).toBe(true);
   });
 });
 

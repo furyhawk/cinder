@@ -62,6 +62,7 @@ export const POWER_UP_COLORS: Record<string, string> = {
 export const PROJECTILE_COLORS = {
   player: NEON.cyanBright,
   enemy: NEON.orange,
+  boss: NEON.pinkBright,
 } as const;
 
 export function withAlpha(hexColor: string, alpha: number): string {

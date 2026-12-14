@@ -119,6 +119,9 @@ const state = {
   particles: new ParticlePool(TUNING.particleBudget),
   damageFlashMs: 0,
   powerUpFlashMs: 0,
+  shieldFlashMs: 0,
+  grazeFlashMs: 0,
+  showFps: debugMode,
   upgradeSelection: 0,
 };
 
@@ -455,7 +458,45 @@ function drawPlayer() {
     context.globalAlpha = 1;
   }
 
+  if (p.shield > 0) {
+    context.save();
+    context.globalAlpha = 0.62 + Math.sin(world.state.tick * 0.12) * 0.12;
+    context.strokeStyle = NEON.green;
+    context.shadowColor = withAlpha(NEON.green, 0.9);
+    context.shadowBlur = 8;
+    context.lineWidth = 2;
+    context.setLineDash([6, 5]);
+    context.lineDashOffset = -world.state.tick * 0.35;
+    context.beginPath();
+    context.arc(0, 0, p.radius + 11, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
+  if (p.invuln > 0 && p.surgeTimer <= 0) {
+    context.save();
+    context.globalAlpha = 0.3 + Math.abs(Math.sin(world.state.tick * 0.65)) * 0.35;
+    context.strokeStyle = NEON.pinkBright;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(0, 0, p.radius + 7, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
   context.restore();
+
+  if (state.grazeFlashMs > 0) {
+    const progress = 1 - state.grazeFlashMs / 190;
+    context.save();
+    context.globalAlpha = Math.max(0, 0.65 * (1 - progress));
+    context.strokeStyle = NEON.cyanBright;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(p.x, p.y, p.radius + 8 + progress * 28, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
 }
 
 function drawProjectiles() {
@@ -478,7 +519,12 @@ function drawProjectiles() {
       continue;
     }
 
-    const color = projectile.owner === 'player' ? PROJECTILE_COLORS.player : PROJECTILE_COLORS.enemy;
+    const color =
+      projectile.owner === 'player'
+        ? PROJECTILE_COLORS.player
+        : projectile.owner === 'boss'
+          ? PROJECTILE_COLORS.boss
+          : PROJECTILE_COLORS.enemy;
     const speed = Math.hypot(projectile.vx, projectile.vy) || 1;
     const trailLength = projectile.owner === 'player' ? 13 : 8;
     context.save();
@@ -499,6 +545,46 @@ function drawProjectiles() {
     context.fill();
     context.restore();
   }
+}
+
+function drawAimReticle() {
+  if (state.paused || world.state.status !== 'playing') return;
+
+  const player = world.state.player;
+  const usingGamepad = state.gamepad.hasAim;
+  const targetX = usingGamepad
+    ? player.x + state.camera.x + state.gamepad.aimX * 78
+    : mouse.x;
+  const targetY = usingGamepad
+    ? player.y + state.camera.y + state.gamepad.aimY * 78
+    : mouse.y;
+  const radius = 7 + Math.sin(world.state.tick * 0.16) * 1.2;
+
+  context.save();
+  context.globalAlpha = 0.88;
+  context.strokeStyle = NEON.cyanBright;
+  context.fillStyle = NEON.cyanBright;
+  context.shadowColor = withAlpha(NEON.cyan, 0.95);
+  context.shadowBlur = 8;
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(targetX, targetY, radius, 0, Math.PI * 2);
+  context.stroke();
+
+  context.shadowBlur = 0;
+  context.beginPath();
+  for (let tick = 0; tick < 4; tick += 1) {
+    const angle = (Math.PI * 2 * tick) / 4;
+    const deltaX = Math.cos(angle);
+    const deltaY = Math.sin(angle);
+    context.moveTo(targetX + deltaX * (radius + 4), targetY + deltaY * (radius + 4));
+    context.lineTo(targetX + deltaX * (radius + 9), targetY + deltaY * (radius + 9));
+  }
+  context.stroke();
+  context.beginPath();
+  context.arc(targetX, targetY, 1.7, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
 function enemyColor(kind: string): string {
@@ -532,8 +618,166 @@ function drawEnemies() {
     context.fillStyle = enemyColor(enemy.kind);
     context.strokeStyle = withAlpha(NEON.amberBright, 0.85);
     context.lineWidth = 2;
+    const toPlayerAngle = Math.atan2(
+      world.state.player.y - enemy.y,
+      world.state.player.x - enemy.x,
+    );
 
-    if (enemy.kind === 'bomber') {
+    if (enemy.kind === 'drone') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.rotate(toPlayerAngle);
+      context.beginPath();
+      context.moveTo(enemy.radius * 1.05, 0);
+      context.lineTo(-enemy.radius * 0.72, -enemy.radius * 0.86);
+      context.lineTo(-enemy.radius * 0.32, 0);
+      context.lineTo(-enemy.radius * 0.72, enemy.radius * 0.86);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.fillStyle = withAlpha(NEON.void, 0.72);
+      context.beginPath();
+      context.arc(enemy.radius * 0.18, 0, enemy.radius * 0.22, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    } else if (enemy.kind === 'runner') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.rotate(toPlayerAngle);
+      context.beginPath();
+      context.moveTo(enemy.radius * 1.25, 0);
+      context.lineTo(-enemy.radius * 0.75, -enemy.radius * 0.62);
+      context.lineTo(-enemy.radius * 0.25, 0);
+      context.lineTo(-enemy.radius * 0.75, enemy.radius * 0.62);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.restore();
+    } else if (enemy.kind === 'orbiter') {
+      context.beginPath();
+      context.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.strokeStyle = withAlpha(NEON.cyanBright, 0.72);
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(enemy.x, enemy.y, enemy.radius * 0.58, 0, Math.PI * 2);
+      context.stroke();
+      const orbitAngle = world.state.tick * 0.05 + enemy.seed * 1.73;
+      context.fillStyle = NEON.white;
+      context.beginPath();
+      context.arc(
+        enemy.x + Math.cos(orbitAngle) * enemy.radius * 0.78,
+        enemy.y + Math.sin(orbitAngle) * enemy.radius * 0.78,
+        2.2,
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    } else if (enemy.kind === 'charger') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.rotate(toPlayerAngle);
+      context.beginPath();
+      context.moveTo(enemy.radius * 1.2, 0);
+      context.lineTo(-enemy.radius * 0.2, -enemy.radius * 0.95);
+      context.lineTo(-enemy.radius * 0.65, -enemy.radius * 0.34);
+      context.lineTo(-enemy.radius * 0.42, 0);
+      context.lineTo(-enemy.radius * 0.65, enemy.radius * 0.34);
+      context.lineTo(-enemy.radius * 0.2, enemy.radius * 0.95);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.restore();
+    } else if (enemy.kind === 'turret') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.rotate(toPlayerAngle);
+      context.fillRect(
+        -enemy.radius * 0.85,
+        -enemy.radius * 0.85,
+        enemy.radius * 1.7,
+        enemy.radius * 1.7,
+      );
+      context.strokeRect(
+        -enemy.radius * 0.85,
+        -enemy.radius * 0.85,
+        enemy.radius * 1.7,
+        enemy.radius * 1.7,
+      );
+      context.fillStyle = NEON.amberBright;
+      context.fillRect(0, -enemy.radius * 0.25, enemy.radius * 1.35, enemy.radius * 0.5);
+      context.beginPath();
+      context.arc(0, 0, enemy.radius * 0.34, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    } else if (enemy.kind === 'spinner') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.rotate(world.state.tick * 0.045 + enemy.seed * 0.2);
+      for (let petal = 0; petal < 4; petal += 1) {
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.lineTo(enemy.radius * 0.36, -enemy.radius * 0.32);
+        context.lineTo(enemy.radius * 1.12, 0);
+        context.lineTo(enemy.radius * 0.36, enemy.radius * 0.32);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.rotate(Math.PI / 2);
+      }
+      context.fillStyle = NEON.amberBright;
+      context.beginPath();
+      context.arc(0, 0, enemy.radius * 0.28, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    } else if (enemy.kind === 'splitter') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.beginPath();
+      for (let vertex = 0; vertex < 6; vertex += 1) {
+        const angle = -Math.PI / 2 + (Math.PI * 2 * vertex) / 6;
+        const x = Math.cos(angle) * enemy.radius;
+        const y = Math.sin(angle) * enemy.radius;
+        if (vertex === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.strokeStyle = NEON.amberBright;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      for (let split = 0; split < 3; split += 1) {
+        const angle = -Math.PI / 2 + (Math.PI * 2 * split) / 3;
+        context.moveTo(0, 0);
+        context.lineTo(
+          Math.cos(angle) * enemy.radius * 0.78,
+          Math.sin(angle) * enemy.radius * 0.78,
+        );
+      }
+      context.stroke();
+      context.restore();
+    } else if (enemy.kind === 'lancer') {
+      context.save();
+      context.translate(enemy.x, enemy.y);
+      context.rotate(toPlayerAngle);
+      context.beginPath();
+      context.moveTo(enemy.radius * 1.5, 0);
+      context.lineTo(0, -enemy.radius * 0.55);
+      context.lineTo(-enemy.radius * 0.9, 0);
+      context.lineTo(0, enemy.radius * 0.55);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.strokeStyle = withAlpha(NEON.white, 0.72);
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(enemy.radius * 1.28, 0);
+      context.lineTo(enemy.radius * 0.34, 0);
+      context.stroke();
+      context.restore();
+    } else if (enemy.kind === 'bomber') {
       context.beginPath();
       context.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
       context.fill();
@@ -678,10 +922,17 @@ function drawEnemies() {
       continue;
     }
 
-    context.fillStyle = withAlpha(NEON.textMuted, 0.7);
-    context.fillRect(enemy.x - 18, enemy.y - enemy.radius - 12, 36, 4);
-    context.fillStyle = NEON.green;
-    context.fillRect(enemy.x - 18, enemy.y - enemy.radius - 12, (enemy.hp / enemy.maxHp) * 36, 4);
+    if (enemy.hp < enemy.maxHp) {
+      context.fillStyle = withAlpha(NEON.void, 0.82);
+      context.fillRect(enemy.x - 19, enemy.y - enemy.radius - 13, 38, 6);
+      context.fillStyle = NEON.green;
+      context.fillRect(
+        enemy.x - 18,
+        enemy.y - enemy.radius - 12,
+        (enemy.hp / enemy.maxHp) * 36,
+        4,
+      );
+    }
   }
 }
 
@@ -1146,13 +1397,19 @@ function drawHud() {
   context.font = 'bold 15px monospace';
   context.fillStyle = NEON.cyanBright;
   context.fillText(`HP ${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}`, 64, 30);
+  context.fillStyle = p.shield > 0 ? NEON.green : NEON.textDim;
+  context.fillText(`SHD ${p.shield}/${world.state.axisLevels.shields}`, 224, 30);
   context.fillStyle = NEON.amber;
   context.fillText(`XP ${world.state.xp}`, 64, 52);
   context.fillStyle = NEON.purpleBright;
   context.fillText(`CHAIN x${world.state.chain.multiplier} (${world.state.chain.count})`, 64, 74);
   context.fillStyle = NEON.textMuted;
   context.font = '12px monospace';
-  context.fillText(`SOUND ${audio.muted ? 'OFF' : 'ON'} (N) · ${MUSIC_BPM} BPM`, 64, 96);
+  context.fillText(
+    `GRAZE ${world.state.grazeCount} · SOUND ${audio.muted ? 'OFF' : 'ON'} (N) · ${MUSIC_BPM} BPM`,
+    64,
+    96,
+  );
   context.restore();
 
   context.font = '10px monospace';
@@ -1280,6 +1537,15 @@ function drawScreenEffects() {
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
 
+  if (state.shieldFlashMs > 0) {
+    const strength = Math.min(1, state.shieldFlashMs / 240);
+    context.fillStyle = withAlpha(NEON.green, 0.1 * strength);
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = withAlpha(NEON.green, 0.55 * strength);
+    context.lineWidth = 5;
+    context.strokeRect(2.5, 2.5, canvas.width - 5, canvas.height - 5);
+  }
+
   if (healthFraction < 0.25 && world.state.status === 'playing') {
     const pulse = 0.5 + Math.sin(world.state.tick * 0.16) * 0.5;
     const healthVignette = context.createRadialGradient(640, 360, 160, 640, 360, 620);
@@ -1367,20 +1633,21 @@ function drawStatus() {
     ['TIME', formatRunTime(summary.timeMs)],
     ['KILLS', summary.kills.toLocaleString('en-US')],
     ['BEST CHAIN', String(summary.bestChain)],
+    ['GRAZES', summary.grazes.toLocaleString('en-US')],
   ];
   stats.forEach(([label, value], index) => {
-    const x = 329 + index * 158;
+    const x = 334 + index * 124;
     context.fillStyle = withAlpha(NEON.phosphor, 0.9);
-    context.fillRect(x, 222, 148, 73);
+    context.fillRect(x, 222, 116, 73);
     context.strokeStyle = withAlpha(NEON.cyan, 0.2);
     context.lineWidth = 1;
-    context.strokeRect(x + 0.5, 222.5, 147, 72);
+    context.strokeRect(x + 0.5, 222.5, 115, 72);
     context.fillStyle = NEON.textDim;
     context.font = 'bold 10px monospace';
-    context.fillText(label, x + 74, 243);
+    context.fillText(label, x + 58, 243);
     context.fillStyle = NEON.text;
-    context.font = 'bold 23px monospace';
-    context.fillText(value, x + 74, 278);
+    context.font = 'bold 21px monospace';
+    context.fillText(value, x + 58, 278);
   });
 
   context.fillStyle = NEON.cyan;
@@ -1682,6 +1949,8 @@ function resetTransientRunState(): void {
   state.particles.clear();
   state.damageFlashMs = 0;
   state.powerUpFlashMs = 0;
+  state.shieldFlashMs = 0;
+  state.grazeFlashMs = 0;
   state.upgradeSelection = 0;
   mouse.down = false;
   pressed.w = false;
@@ -1691,6 +1960,16 @@ function resetTransientRunState(): void {
 }
 
 function render() {
+  const activeCombat =
+    state.screen.phase === 'playing' && !state.paused && world.state.status === 'playing';
+  const pointerInCombatField =
+    mouse.x >= 40 &&
+    mouse.x <= 1240 &&
+    mouse.y >= 112 &&
+    mouse.y <= 640;
+  const cursor = activeCombat && !state.gamepad.hasAim && pointerInCombatField ? 'none' : 'default';
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+
   if (state.screen.phase === 'title') {
     drawTitleScreen();
     drawScreenEffects();
@@ -1710,6 +1989,7 @@ function render() {
   drawParticles();
   drawPlayer();
   context.restore();
+  if (!state.paused) drawAimReticle();
   drawHud();
   drawBossHud();
   drawWaveBreakHud();
@@ -1722,7 +2002,7 @@ function render() {
 }
 
 function drawDebugFps(): void {
-  if (!debugMode) return;
+  if (!debugMode || !state.showFps) return;
   context.save();
   context.fillStyle = 'rgba(2, 4, 10, 0.82)';
   context.fillRect(1152, 76, 76, 28);
@@ -1788,6 +2068,8 @@ function runGameLoop(timestamp: number) {
   state.particles.step(loopResult.stepDtMs);
   state.damageFlashMs = Math.max(0, state.damageFlashMs - loopResult.stepDtMs);
   state.powerUpFlashMs = Math.max(0, state.powerUpFlashMs - loopResult.stepDtMs);
+  state.shieldFlashMs = Math.max(0, state.shieldFlashMs - loopResult.stepDtMs);
+  state.grazeFlashMs = Math.max(0, state.grazeFlashMs - loopResult.stepDtMs);
 
   handleGamepadUi(previousGamepad, currentGamepad);
   state.gamepad = currentGamepad;
@@ -1833,6 +2115,12 @@ function runGameLoop(timestamp: number) {
         }
         if (event.type === 'powerup_collected') {
           state.powerUpFlashMs = Math.max(state.powerUpFlashMs, 190);
+        }
+        if (event.type === 'shield_absorbed') {
+          state.shieldFlashMs = Math.max(state.shieldFlashMs, 240);
+        }
+        if (event.type === 'graze') {
+          state.grazeFlashMs = Math.max(state.grazeFlashMs, 190);
         }
       }
       if (events.some((event) => event.type === 'enemy_died')) {

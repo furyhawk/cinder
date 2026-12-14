@@ -17,6 +17,7 @@ describe('run summary', () => {
       bossesDefeated: 4,
       score: 12345,
       killCount: 87,
+      grazeCount: 23,
     });
     world.state.axisLevels.speed = 2;
     world.state.axisLevels.blaster = 4;
@@ -31,6 +32,7 @@ describe('run summary', () => {
       score: 12345,
       kills: 87,
       bestChain: 19,
+      grazes: 23,
       timeMs: 100000,
       axisLevels: {
         speed: 2,
@@ -62,6 +64,7 @@ describe('run summary', () => {
       score: 0,
       kills: 0,
       bestChain: 0,
+      grazes: 0,
       timeMs: 0,
     });
   });

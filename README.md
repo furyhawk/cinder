@@ -17,7 +17,8 @@ from the Warden to the Cinder Sovereign.
 
 ![Cinder combat in the Foundry arena](docs/screenshots/gameplay.png)
 
-*Combat in the Foundry arena, with enemy spawn warnings, XP pickups, power-ups, and the upgrade axis HUD.*
+*Combat in the Foundry arena, with enemy silhouettes, a shield bubble, the graze
+counter, XP pickups, power-ups, and the upgrade axis HUD.*
 
 ![The Warden boss fight](docs/screenshots/boss-fight.png)
 
@@ -156,18 +157,25 @@ controller `A`/`Start` to begin.
 4. **Use Surge to escape and attack.** Surge dashes you forward with temporary
    invulnerability and damages nearby enemies. It has a cooldown, and killing
    enemies with it partially refunds that cooldown.
-5. **Watch the arena.** Periodically the arena changes shape. An orange outline,
+5. **Graze shots for tempo.** Slip close to an enemy or boss projectile without
+   colliding to register a graze. Each graze grants 1 XP and refunds 90 ms of
+   Surge cooldown, once per projectile. Grazes only count while vulnerable, so
+   the reward comes from real near-miss movement rather than dashing through
+   bullets.
+6. **Watch the arena.** Periodically the arena changes shape. An orange outline,
    expanding ring, and fill telegraph the incoming layout. Keep moving so you
    are not caught outside the new safe area.
-6. **Build your run.** Bank XP and collect power-ups across the run. Speed
-   improves movement, Shields add durability, Missiles add an extra
-   auto-firing projectile per level, Blaster improves primary fire, and Surge
-   improves your dash and explosion.
-7. **Defeat the Warden.** After all five stage-one waves, a **WARDEN
+7. **Build your run.** Bank XP and collect power-ups across the run. Speed
+   improves movement; Shields add 25 max HP and a blocking charge per level;
+   Missiles add an extra auto-firing projectile per level; Blaster improves
+   primary fire; and Surge improves your dash and explosion. A shield charge
+   absorbs one projectile or contact hit without losing HP, then returns you to
+   a brief invulnerability window.
+8. **Defeat the Warden.** After all five stage-one waves, a **WARDEN
    INCOMING** announcement marks the boss arrival point before the Warden
    spawns. Projectiles that hit an exposed weak-point module damage that module;
    core hits are armoured until every module is destroyed.
-8. **Push deeper into the forge.** Each boss kill opens the next stage with a
+9. **Push deeper into the forge.** Each boss kill opens the next stage with a
    short transition and a fresh five-wave block. Stage two introduces the
    Forgeheart; stage three's **SLAGMAW**, stage four's **OBSIDIAN SERAPH**, and
    stage five's **CINDER SOVEREIGN** follow. The run is won only after all five
@@ -185,7 +193,7 @@ controller `A`/`Start` to begin.
 - The pause panel also exposes fullscreen (`F`), reduced motion (`M`), and
   sound (`N`) toggles. Fullscreen fits the 16:9 canvas to the display.
 - Victory and defeat open a run recap with score, elapsed time, kills, best
-  kill-chain count, bosses defeated, difficulty, and every axis level. Press
+  kill-chain count, grazes, bosses defeated, difficulty, and every axis level. Press
   `R` / controller `Start` to retry immediately, or `Enter` / click to return
   to the title and choose another difficulty.
 
@@ -220,10 +228,14 @@ controller `A`/`Start` to begin.
 ## HUD guide
 
 - **HP** — your current and maximum health.
-- **XP** — progress toward the next upgrade offer.
+- **SHD** — current and maximum shield charges. A charge absorbs one qualified
+  projectile or contact hit.
+- **XP** — banked experience available for axis upgrades.
 - **Axes** — your current Speed, Shields, Missiles, Blaster, and Surge levels.
 - **Chain** — your current kill-chain multiplier and kill count. Taking damage
   or letting the chain timer expire resets it.
+- **GRAZE** — near misses registered this run. Each one adds 1 XP and refunds
+  90 ms of Surge cooldown while vulnerable.
 - **Wave** — current stage, stage-wave, and mini-wave progress (for example,
   `STAGE 1 · W3/5 · 2/3`).
 - **WAVE CLEAR** — a countdown and progress bar showing the remaining
@@ -236,20 +248,26 @@ controller `A`/`Start` to begin.
   and exposed module(s).
 - **PAUSED** — the frozen run's stage, score, time, and kills, plus the resume
   and display controls.
-- **Run recap** — final score, time, kills, best chain, bosses, and build
+- **Run recap** — final score, time, kills, best chain, grazes, bosses, and build
   levels after victory or defeat.
 
 ## Audio and effects
 
 - Combat events have dedicated synthesized sounds: primary fire, missile
   volleys, enemy hits and deaths, player damage, Surge, XP and power-up pickups,
-  wave clears/starts, boss warnings, phase changes, module breaks, arena
-  mutations, upgrades, victory, and defeat.
+  shield absorption, grazes, wave clears/starts, boss warnings, phase changes,
+  module breaks, arena mutations, upgrades, victory, and defeat.
 - Event-driven particle bursts highlight impacts, deaths, pickups, missile
   launches, Surge dashes, boss damage, and arena mutations. The effect pool is
   capped at 1,800 particles.
 - Screen feedback includes camera shake for impactful hits, brief damage and
-  power-up color flashes, and a pulsing low-health vignette.
+  power-up color flashes, a shield-break border flash, graze pulse rings, and a
+  pulsing low-health vignette.
+- A custom aim reticle follows the mouse or right stick while the arena cursor
+  is hidden. The player ship gains a rotating shield bubble, an invulnerability
+  halo after a hit, and enemies only show health bars once damaged.
+- Boss projectiles use a bright pink signature, distinct from orange enemy
+  shots and cyan player fire.
 
 ## Difficulty, stages, and boss generations
 

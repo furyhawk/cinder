@@ -62,6 +62,7 @@ export class TelemetrySession {
       durationMs: world.tick * (1000 / 60),
       bossKills: world.bossesDefeated ?? (outcome === 'victory' ? 1 : 0),
       stage: world.stage ?? 1,
+      grazes: world.grazeCount ?? 0,
     });
   }
 
