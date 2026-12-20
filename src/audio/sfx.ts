@@ -27,7 +27,6 @@ export type SoundEffect =
   | 'victory'
   | 'defeat'
   | 'upgrade'
-  | 'card_offer'
   | 'menu_move'
   | 'menu_confirm'
   | 'restart';
@@ -216,9 +215,6 @@ export class AudioEngine {
         break;
       case 'upgrade':
         this.sequence([523, 784], 0.12, 0.07);
-        break;
-      case 'card_offer':
-        this.tone({ startFrequency: 988, endFrequency: 1175, duration: 0.09, gain: 0.04, type: 'sine' });
         break;
       case 'menu_move':
         this.tone({ startFrequency: 600, endFrequency: 700, duration: 0.04, gain: 0.025, type: 'square' });

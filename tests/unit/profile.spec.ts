@@ -5,13 +5,14 @@ import {
   formatBestLine,
   loadProfile,
   markHintSeen,
+  PROFILE_BACKUP_KEY,
   PROFILE_STORAGE_KEY,
   recordRun,
   saveProfile,
   setLastDifficulty,
   setProfileSettings,
   type ProfileStorage,
-} from '../../src/ui/profile';
+} from '../../src/profile';
 
 class MemoryStorage implements ProfileStorage {
   readonly values = new Map<string, string>();
@@ -68,12 +69,12 @@ describe('local profile', () => {
     expect(loadProfile(storage)).toEqual(profile);
   });
 
-  it('sanitizes malformed stored profiles instead of trusting them', () => {
+  it('sanitizes malformed v1 fields and migrates legacy profiles without a version', () => {
     const storage = new MemoryStorage();
     storage.setItem(
       PROFILE_STORAGE_KEY,
       JSON.stringify({
-        version: 99,
+        version: 1,
         lastDifficulty: 'nightmare',
         bests: {
           easy: { runs: -3, bestScore: 'lots', bestStage: 2.9, fastestVictoryMs: -1 },
@@ -99,6 +100,26 @@ describe('local profile', () => {
     expect(profile.bests.hard.runs).toBe(0);
     expect(profile.settings).toEqual({ reducedMotion: false, muted: true });
     expect(profile.seenHints).toEqual(['controls']);
+
+    const legacyStorage = new MemoryStorage();
+    legacyStorage.setItem(
+      PROFILE_STORAGE_KEY,
+      JSON.stringify({ lastDifficulty: 'hard', seenHints: ['graze'] }),
+    );
+    const migrated = loadProfile(legacyStorage);
+    expect(migrated.version).toBe(1);
+    expect(migrated.lastDifficulty).toBe('hard');
+    expect(migrated.seenHints).toEqual(['graze']);
+  });
+
+  it('quarantines unknown future profile versions instead of trusting them', () => {
+    const storage = new MemoryStorage();
+    const raw = JSON.stringify({ version: 99, settings: { muted: true } });
+    storage.setItem(PROFILE_STORAGE_KEY, raw);
+
+    const profile = loadProfile(storage);
+    expect(profile).toEqual(createDefaultProfile());
+    expect(storage.getItem(PROFILE_BACKUP_KEY)).toBe(raw);
   });
 
   it('does not write when storage throws', () => {

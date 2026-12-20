@@ -1,18 +1,14 @@
-import { STAGE_COUNT, type Difficulty } from '../sim/world';
-import { formatRunTime, type RunSummary } from './run-summary';
-import { DIFFICULTY_OPTIONS } from './title-screen';
-import {
-  ONBOARDING_HINT_IDS,
-  type OnboardingHintId,
-} from './onboarding';
+import { DIFFICULTY_OPTIONS, type Difficulty, type UpgradeAxis } from '../sim/contracts';
+import { STAGE_COUNT } from '../data/content';
+import { formatRunTime } from '../format';
+import { ONBOARDING_HINT_IDS, type OnboardingHintId } from '../onboarding';
+import { getBrowserStorage, readStorage, writeStorage, type KeyValueStorage } from '../storage';
 
 export const PROFILE_STORAGE_KEY = 'cinder.profile.v1';
+export const PROFILE_BACKUP_KEY = `${PROFILE_STORAGE_KEY}.backup`;
 export const PROFILE_VERSION = 1;
 
-export interface ProfileStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+export type ProfileStorage = KeyValueStorage;
 
 export interface RunBest {
   runs: number;
@@ -36,11 +32,29 @@ export interface CinderProfile {
   seenHints: OnboardingHintId[];
 }
 
+export interface ProfileRunSummary {
+  outcome: 'victory' | 'defeat';
+  difficulty: Difficulty;
+  stage: number;
+  stageCount: number;
+  bossesDefeated: number;
+  score: number;
+  kills: number;
+  bestChain: number;
+  grazes: number;
+  timeMs: number;
+  axisLevels: Record<UpgradeAxis, number>;
+}
+
 export interface RunRecordResult {
   profile: CinderProfile;
   newBestScore: boolean;
   newBestStage: boolean;
   newFastestVictory: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function createEmptyRunBest(): RunBest {
@@ -79,7 +93,7 @@ function sanitizeFastestVictory(value: unknown): number | null {
 }
 
 function sanitizeRunBest(value: unknown): RunBest {
-  const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  const raw = isRecord(value) ? value : {};
   return {
     runs: sanitizeCount(raw.runs),
     victories: sanitizeCount(raw.victories),
@@ -108,16 +122,9 @@ function sanitizeSeenHints(value: unknown): OnboardingHintId[] {
   return seen;
 }
 
-function parseProfile(raw: unknown): CinderProfile {
-  const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const bestsSource =
-    typeof source.bests === 'object' && source.bests !== null
-      ? (source.bests as Record<string, unknown>)
-      : {};
-  const settingsSource =
-    typeof source.settings === 'object' && source.settings !== null
-      ? (source.settings as Record<string, unknown>)
-      : {};
+function sanitizeProfileFields(source: Record<string, unknown>): CinderProfile {
+  const bestsSource = isRecord(source.bests) ? source.bests : {};
+  const settingsSource = isRecord(source.settings) ? source.settings : {};
 
   const bests = {} as Record<Difficulty, RunBest>;
   for (const difficulty of DIFFICULTY_OPTIONS) {
@@ -136,38 +143,52 @@ function parseProfile(raw: unknown): CinderProfile {
   };
 }
 
-function browserStorage(): ProfileStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+function migrateV0ToV1(source: Record<string, unknown>): Record<string, unknown> {
+  return { ...source, version: PROFILE_VERSION };
 }
 
-export function loadProfile(storage: ProfileStorage | null = browserStorage()): CinderProfile {
+/** Pure versioned migration; unknown future or malformed versions reset safely. */
+export function migrateProfile(raw: unknown): CinderProfile {
+  if (!isRecord(raw)) return createDefaultProfile();
+  const version = raw.version;
+  if (version === undefined || version === 0) {
+    return sanitizeProfileFields(migrateV0ToV1(raw));
+  }
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 0) {
+    return createDefaultProfile();
+  }
+  if (version > PROFILE_VERSION) {
+    return createDefaultProfile();
+  }
+  return sanitizeProfileFields(raw);
+}
+
+export function loadProfile(storage: ProfileStorage | null = getBrowserStorage()): CinderProfile {
   if (!storage) return createDefaultProfile();
+  const stored = readStorage(PROFILE_STORAGE_KEY, storage);
+  if (!stored) return createDefaultProfile();
+  let parsed: unknown;
   try {
-    const stored = storage.getItem(PROFILE_STORAGE_KEY);
-    if (!stored) return createDefaultProfile();
-    return parseProfile(JSON.parse(stored) as unknown);
+    parsed = JSON.parse(stored) as unknown;
   } catch {
     return createDefaultProfile();
   }
+  if (isRecord(parsed) && typeof parsed.version === 'number' && parsed.version > PROFILE_VERSION) {
+    writeStorage(PROFILE_BACKUP_KEY, stored, storage);
+    return createDefaultProfile();
+  }
+  return migrateProfile(parsed);
 }
 
 export function saveProfile(
   profile: CinderProfile,
-  storage: ProfileStorage | null = browserStorage(),
+  storage: ProfileStorage | null = getBrowserStorage(),
 ): void {
   if (!storage) return;
-  try {
-    storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-  } catch {
-    // Storage can be unavailable or full in private browsing; the run still works.
-  }
+  writeStorage(PROFILE_STORAGE_KEY, JSON.stringify(profile), storage);
 }
 
-export function recordRun(profile: CinderProfile, summary: RunSummary): RunRecordResult {
+export function recordRun(profile: CinderProfile, summary: ProfileRunSummary): RunRecordResult {
   const previous = profile.bests[summary.difficulty];
   const newBestScore = summary.score > previous.bestScore;
   const newBestStage = summary.stage > previous.bestStage;

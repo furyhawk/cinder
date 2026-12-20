@@ -9,12 +9,24 @@ All notable changes to Cinder are documented here.
 - Added a local profile (`cinder.profile.v1` in browser storage) that records
   per-difficulty best score, furthest stage, and fastest victory; the last
   selected difficulty; reduced-motion and sound settings; and seen coaching
-  hints.
+  hints. Unknown future profile versions are quarantined to
+  `cinder.profile.v1.backup` and reset safely, and profile writes are flushed
+  outside the fixed-step loop.
 - Added best-run lines to the title screen and a `NEW RECORD` marker plus the
   profile best line on the victory/defeat recap.
 - Added one-time, non-pausing first-run coaching tips covering controls, axis
   leveling, Surge invulnerability/cooldown refunds, graze rewards, shield
   absorption, and arena shifts.
+- Added a compiled, validated content boundary (`src/data/content.ts`) that
+  checks field types, ranges, enum membership, uniqueness, stage boss/enemy
+  references, and boss waves for every authored data family.
+- Added an enemy archetype registry (`src/sim/enemy-archetypes.ts`) and
+  authored movement, spawn-order, attack range/radius, and splitter on-death
+  data so enemy behavior, rendering, and director priority come from one
+  registry.
+- Added a discriminated `SimEvent` union (`src/sim/events.ts`), a pure
+  `feedbackForSimEvent` presentation catalog, replay hash fixture tests, and
+  architecture import-cycle/boundary tests.
 
 ### Changed
 
@@ -22,6 +34,27 @@ All notable changes to Cinder are documented here.
   screen restores the last selected difficulty.
 - Added `AudioEngine.setMuted` so a saved mute preference can be applied without
   toggling audio state.
+- Split the presentation and session shell: `src/main.ts` is now a thin
+  composition root, rendering lives under `src/render/` (arena, gameplay, HUD,
+  screen overlays, enemy silhouettes, and frame orchestration), and the game
+  loop/session live in `GameApp` with input in `src/app/game-input.ts`.
+- Extracted player, progress, projectile, enemy, pickup, and wave-break phases
+  from `createWorld` into independently testable systems under
+  `src/sim/systems/`.
+- Moved profile ownership to `src/profile/`, shared formatting to
+  `src/format.ts`, pointer layout constants to `src/ui/layout.ts`, and shared
+  contracts/timing/math into `src/sim/contracts.ts`, `src/sim/tick.ts`, and
+  `src/sim/math.ts`.
+- Removed the shelved card/deck compatibility contract and state (`setDeck`,
+  `cardEffects`, `cardsOwned`, `pendingUpgrades`, `reviveUsed`, and unused card
+  events/sounds).
+- Replaced hard-coded tick divisions with shared tick-duration helpers.
+
+### Fixed
+
+- Fixed arena mutation timing by reading the authored
+  `arenaMutationTelegraphMs` tuning key (the previous mismatched key left the
+  default telegraph duration undefined so normal runs never shifted layouts).
 
 ## [0.11.0] - 2026-12-14
 

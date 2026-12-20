@@ -36,7 +36,6 @@ function worldFixture(): WorldState {
       surgeDamage: 24,
       surgeDistance: 110,
       shield: 0,
-      deck: 'bulwark',
       fireBufferMs: 0,
       surgeBufferMs: 0,
       missileDamage: 0,
@@ -47,7 +46,6 @@ function worldFixture(): WorldState {
     pickups: [],
     powerUps: [],
     xp: 0,
-    pendingUpgrades: [],
     axisLevels: {
       speed: 0,
       shields: 0,
@@ -70,21 +68,6 @@ function worldFixture(): WorldState {
       timerMs: 0,
       multiplier: 1,
     },
-    cardsOwned: [],
-    cardEffects: {
-      moveSpeedMul: 0,
-      fireRateMul: 0,
-      surgeCooldownMul: 0,
-      bossDamageMul: 0,
-      contactDamageTakenMul: 0,
-      chainBonus: 0,
-      shockRingDamage: 0,
-      healOnSurge: 0,
-      surgeDamageMul: 0,
-      resetFireCooldown: false,
-      reviveHp: 0,
-    },
-    reviveUsed: false,
   };
 }
 
@@ -95,7 +78,6 @@ describe('telemetry session', () => {
     telemetry.emitRunStart(world);
 
     const events: SimEvent[] = [
-      { type: 'card_offered', tick: 1 },
       { type: 'player_hit', tick: 2, data: { source: 'contact', hp: 0, kind: 'drone' } },
     ];
     telemetry.emitSimEvents(world, events);

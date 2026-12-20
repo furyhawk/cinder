@@ -1,5 +1,5 @@
-import type { EnemyType } from '../world';
-import enemiesData from '../../data/enemies.json';
+import type { EnemyType } from '../enemy-types';
+import { ENEMY_ARCHETYPES, ENEMY_SPAWN_ORDER } from '../enemy-archetypes';
 
 export interface SpawnPoint {
   x: number;
@@ -13,39 +13,29 @@ export interface SpawnPlanEntry {
   threat: number;
 }
 
-export const ENEMY_THREAT_COST: Record<EnemyType, number> = Object.fromEntries(
-  (enemiesData as unknown as ReadonlyArray<{ id: EnemyType; threat: number }>).map((enemy) => [
-    enemy.id,
-    enemy.threat,
-  ]),
-) as Record<EnemyType, number>;
+export { ENEMY_SPAWN_ORDER };
 
-/**
- * Spawn priority, strongest campaign specialists first. Stage pools filter this
- * ordering, so each escalation introduces its new archetypes before the older
- * generic roster fills the remaining threat budget.
- */
-export const ENEMY_SPAWN_ORDER: readonly EnemyType[] = [
-  'voidling',
-  'marauder',
-  'prism',
-  'shade',
-  'brute',
-  'archer',
-  'juggernaut',
-  'sentinel',
-  'mortar',
-  'bomber',
-  'lancer',
-  'splitter',
-  'spinner',
-  'weaver',
-  'turret',
-  'charger',
-  'orbiter',
-  'runner',
-  'drone',
-];
+export const ENEMY_THREAT_COST: Record<EnemyType, number> = {
+  drone: ENEMY_ARCHETYPES.drone.stats.threat,
+  runner: ENEMY_ARCHETYPES.runner.stats.threat,
+  orbiter: ENEMY_ARCHETYPES.orbiter.stats.threat,
+  charger: ENEMY_ARCHETYPES.charger.stats.threat,
+  turret: ENEMY_ARCHETYPES.turret.stats.threat,
+  spinner: ENEMY_ARCHETYPES.spinner.stats.threat,
+  splitter: ENEMY_ARCHETYPES.splitter.stats.threat,
+  lancer: ENEMY_ARCHETYPES.lancer.stats.threat,
+  weaver: ENEMY_ARCHETYPES.weaver.stats.threat,
+  bomber: ENEMY_ARCHETYPES.bomber.stats.threat,
+  sentinel: ENEMY_ARCHETYPES.sentinel.stats.threat,
+  mortar: ENEMY_ARCHETYPES.mortar.stats.threat,
+  juggernaut: ENEMY_ARCHETYPES.juggernaut.stats.threat,
+  brute: ENEMY_ARCHETYPES.brute.stats.threat,
+  archer: ENEMY_ARCHETYPES.archer.stats.threat,
+  shade: ENEMY_ARCHETYPES.shade.stats.threat,
+  prism: ENEMY_ARCHETYPES.prism.stats.threat,
+  marauder: ENEMY_ARCHETYPES.marauder.stats.threat,
+  voidling: ENEMY_ARCHETYPES.voidling.stats.threat,
+};
 
 function distanceSquared(a: SpawnPoint, b: SpawnPoint): number {
   return (a.x - b.x) ** 2 + (a.y - b.y) ** 2;

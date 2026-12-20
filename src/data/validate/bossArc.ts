@@ -1,4 +1,4 @@
-import tuningData from '../tuning.json';
+import { TUNING } from '../content';
 
 export interface BossModule {
   id: string;
@@ -32,8 +32,7 @@ function validateVulnerableWindows(spec: BossSpec, errors: string[]): void {
   }
 }
 
-const GEN1_TELEGRAPH_FLOOR_MS = (tuningData as unknown as { bossTelegraphFloorMsGen1: number })
-  .bossTelegraphFloorMsGen1;
+const GEN1_TELEGRAPH_FLOOR_MS = TUNING.bossTelegraphFloorMsGen1;
 
 function validateTelegraphFloor(spec: BossSpec, errors: string[]): void {
   const floor = spec.generation === 1 ? GEN1_TELEGRAPH_FLOOR_MS : 300;

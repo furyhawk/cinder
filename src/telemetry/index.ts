@@ -1,4 +1,7 @@
-import type { SimEvent, WorldState } from '../sim/world';
+import type { SimEvent } from '../sim/events';
+import type { WorldState } from '../sim/world';
+import { ticksToMs } from '../sim/tick';
+import { writeStorage } from '../storage';
 
 export type CauseKind = 'projectile' | 'contact' | 'arena' | 'boss_pattern' | 'self';
 
@@ -50,7 +53,6 @@ export class TelemetrySession {
   emitRunStart(world: WorldState): void {
     this.emit('run_start', {
       difficulty: world.difficulty,
-      deck: world.player.deck,
       seed: world.seed,
       stage: world.stage ?? 1,
     });
@@ -59,7 +61,7 @@ export class TelemetrySession {
   emitRunEnd(world: WorldState, outcome: 'victory' | 'defeat'): void {
     this.emit('run_end', {
       outcome,
-      durationMs: world.tick * (1000 / 60),
+      durationMs: ticksToMs(world.tick),
       bossKills: world.bossesDefeated ?? (outcome === 'victory' ? 1 : 0),
       stage: world.stage ?? 1,
       grazes: world.grazeCount ?? 0,
@@ -132,20 +134,6 @@ export class TelemetrySession {
         });
       }
 
-      if (event.type === 'upgrade_offered') {
-        this.emit('upgrade_offered', {
-          axisCount: Number(event.data?.count ?? 0),
-          cost: Number(event.data?.cost ?? 0),
-        });
-      }
-
-      if (event.type === 'card_offered') {
-        this.emit('card_offered', {
-          deckIds: [world.player.deck],
-          takenId: '',
-        });
-      }
-
       if (event.type === 'powerup_collected') {
         this.emit('powerup_collected', {
           powerUp: String(event.data?.powerUp ?? 'unknown'),
@@ -179,13 +167,7 @@ export class TelemetrySession {
    */
   flush(): void {
     console.info('[telemetry]', this.createSummary());
-    const ndjson = this.exportNdjson();
-    if (typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem('cinder.telemetry.lastRun', ndjson);
-    } catch {
-      // Storage can be disabled or full; the console summary remains available.
-    }
+    writeStorage('cinder.telemetry.lastRun', this.exportNdjson());
   }
 
   flushToConsoleSummary(): void {

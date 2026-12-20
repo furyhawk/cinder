@@ -4,7 +4,7 @@ import {
   hintTextFor,
   ONBOARDING_HINTS,
   onboardingHintById,
-} from '../../src/ui/onboarding';
+} from '../../src/onboarding';
 
 describe('first-run onboarding hints', () => {
   it('offers each trigger once until the hint is marked seen', () => {

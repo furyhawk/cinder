@@ -1,18 +1,14 @@
-import powerUpData from '../data/powerups.json';
+import { POWERUPS } from '../data/content';
+import {
+  POWER_UP_TYPES,
+  type PowerUpAxis,
+  type PowerUpSpawnType,
+  type PowerUpType,
+} from './contracts';
 import { createRng } from './rng';
 
-export const POWER_UP_TYPES = [
-  'missile',
-  'speed',
-  'shield',
-  'blaster',
-  'surge',
-  'health',
-] as const;
-
-export type PowerUpType = (typeof POWER_UP_TYPES)[number];
-export type PowerUpSpawnType = PowerUpType | 'missiles' | 'shields';
-export type PowerUpAxis = 'speed' | 'shields' | 'missiles' | 'blaster' | 'surge';
+export { POWER_UP_TYPES };
+export type { PowerUpAxis, PowerUpSpawnType, PowerUpType };
 
 export interface PowerUpDefinition {
   type: PowerUpType;
@@ -22,8 +18,7 @@ export interface PowerUpDefinition {
   color: string;
 }
 
-export const POWER_UP_DEFINITIONS: readonly PowerUpDefinition[] =
-  powerUpData as unknown as readonly PowerUpDefinition[];
+export const POWER_UP_DEFINITIONS: readonly PowerUpDefinition[] = POWERUPS;
 
 export const POWER_UP_DROP_EVERY_KILLS = 4;
 export const POWER_UP_LIFETIME_MS = 14000;

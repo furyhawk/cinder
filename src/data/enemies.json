@@ -7,7 +7,9 @@
     "contactDamage": 12,
     "behaviour": "chaser",
     "threat": 1,
-    "silhouette": 1
+    "silhouette": 1,
+    "movement": "chaser",
+    "spawnOrder": 18
   },
   {
     "id": "runner",
@@ -17,7 +19,9 @@
     "contactDamage": 10,
     "behaviour": "chaser",
     "threat": 1,
-    "silhouette": 1
+    "silhouette": 1,
+    "movement": "fastChaser",
+    "spawnOrder": 17
   },
   {
     "id": "orbiter",
@@ -27,7 +31,9 @@
     "contactDamage": 12,
     "behaviour": "orbiter",
     "threat": 2,
-    "silhouette": 2
+    "silhouette": 2,
+    "movement": "orbiter",
+    "spawnOrder": 16
   },
   {
     "id": "charger",
@@ -37,7 +43,9 @@
     "contactDamage": 16,
     "behaviour": "charger",
     "threat": 2,
-    "silhouette": 3
+    "silhouette": 3,
+    "movement": "charger",
+    "spawnOrder": 15
   },
   {
     "id": "turret",
@@ -51,10 +59,14 @@
       "intervalMs": 800,
       "projectileSpeed": 260,
       "projectileDamage": 10,
-      "telegraphMs": 450
+      "telegraphMs": 450,
+      "range": 460,
+      "projectileRadius": 4
     },
     "threat": 2,
-    "silhouette": 4
+    "silhouette": 4,
+    "movement": "stationary",
+    "spawnOrder": 14
   },
   {
     "id": "spinner",
@@ -68,10 +80,14 @@
       "intervalMs": 1500,
       "projectileSpeed": 220,
       "projectileDamage": 10,
-      "telegraphMs": 500
+      "telegraphMs": 500,
+      "range": 520,
+      "projectileRadius": 5
     },
     "threat": 3,
-    "silhouette": 5
+    "silhouette": 5,
+    "movement": "drift",
+    "spawnOrder": 12
   },
   {
     "id": "splitter",
@@ -81,11 +97,16 @@
     "contactDamage": 12,
     "behaviour": "splitter",
     "onDeath": {
-      "spawn": "drone",
-      "count": 2
+      "type": "split",
+      "child": "drone",
+      "count": 2,
+      "radiusOffset": 12,
+      "angleTickRate": 0.31
     },
     "threat": 3,
-    "silhouette": 6
+    "silhouette": 6,
+    "movement": "slowChaser",
+    "spawnOrder": 11
   },
   {
     "id": "lancer",
@@ -99,10 +120,14 @@
       "intervalMs": 900,
       "projectileSpeed": 420,
       "projectileDamage": 14,
-      "telegraphMs": 900
+      "telegraphMs": 900,
+      "range": 460,
+      "projectileRadius": 4
     },
     "threat": 3,
-    "silhouette": 4
+    "silhouette": 4,
+    "movement": "stationary",
+    "spawnOrder": 10
   },
   {
     "id": "weaver",
@@ -112,7 +137,9 @@
     "contactDamage": 11,
     "behaviour": "weaver",
     "threat": 2,
-    "silhouette": 7
+    "silhouette": 7,
+    "movement": "weaver",
+    "spawnOrder": 13
   },
   {
     "id": "bomber",
@@ -126,10 +153,14 @@
       "intervalMs": 2100,
       "projectileSpeed": 190,
       "projectileDamage": 11,
-      "telegraphMs": 700
+      "telegraphMs": 700,
+      "range": 360,
+      "projectileRadius": 5
     },
     "threat": 4,
-    "silhouette": 8
+    "silhouette": 8,
+    "movement": "pulseChaser",
+    "spawnOrder": 9
   },
   {
     "id": "sentinel",
@@ -143,10 +174,14 @@
       "intervalMs": 1800,
       "projectileSpeed": 260,
       "projectileDamage": 12,
-      "telegraphMs": 550
+      "telegraphMs": 550,
+      "range": 520,
+      "projectileRadius": 4
     },
     "threat": 4,
-    "silhouette": 9
+    "silhouette": 9,
+    "movement": "sentinel",
+    "spawnOrder": 7
   },
   {
     "id": "mortar",
@@ -160,10 +195,14 @@
       "intervalMs": 2400,
       "projectileSpeed": 180,
       "projectileDamage": 14,
-      "telegraphMs": 750
+      "telegraphMs": 750,
+      "range": 620,
+      "projectileRadius": 6
     },
     "threat": 4,
-    "silhouette": 10
+    "silhouette": 10,
+    "movement": "mortar",
+    "spawnOrder": 8
   },
   {
     "id": "juggernaut",
@@ -177,10 +216,14 @@
       "intervalMs": 2200,
       "projectileSpeed": 180,
       "projectileDamage": 13,
-      "telegraphMs": 700
+      "telegraphMs": 700,
+      "range": 360,
+      "projectileRadius": 5
     },
     "threat": 5,
-    "silhouette": 11
+    "silhouette": 11,
+    "movement": "juggernaut",
+    "spawnOrder": 6
   },
   {
     "id": "brute",
@@ -194,10 +237,14 @@
       "intervalMs": 2300,
       "projectileSpeed": 170,
       "projectileDamage": 15,
-      "telegraphMs": 700
+      "telegraphMs": 700,
+      "range": 380,
+      "projectileRadius": 6
     },
     "threat": 6,
-    "silhouette": 12
+    "silhouette": 12,
+    "movement": "brute",
+    "spawnOrder": 4
   },
   {
     "id": "archer",
@@ -207,14 +254,18 @@
     "contactDamage": 12,
     "behaviour": "archer",
     "fire": {
-      "pattern": "single",
+      "pattern": "pair",
       "intervalMs": 1200,
       "projectileSpeed": 420,
       "projectileDamage": 15,
-      "telegraphMs": 500
+      "telegraphMs": 500,
+      "range": 600,
+      "projectileRadius": 3
     },
     "threat": 4,
-    "silhouette": 13
+    "silhouette": 13,
+    "movement": "archer",
+    "spawnOrder": 5
   },
   {
     "id": "shade",
@@ -228,10 +279,14 @@
       "intervalMs": 1500,
       "projectileSpeed": 330,
       "projectileDamage": 13,
-      "telegraphMs": 550
+      "telegraphMs": 550,
+      "range": 440,
+      "projectileRadius": 4
     },
     "threat": 4,
-    "silhouette": 14
+    "silhouette": 14,
+    "movement": "shade",
+    "spawnOrder": 3
   },
   {
     "id": "prism",
@@ -245,10 +300,14 @@
       "intervalMs": 1800,
       "projectileSpeed": 240,
       "projectileDamage": 14,
-      "telegraphMs": 650
+      "telegraphMs": 650,
+      "range": 560,
+      "projectileRadius": 5
     },
     "threat": 5,
-    "silhouette": 15
+    "silhouette": 15,
+    "movement": "prism",
+    "spawnOrder": 2
   },
   {
     "id": "marauder",
@@ -262,10 +321,14 @@
       "intervalMs": 1600,
       "projectileSpeed": 300,
       "projectileDamage": 13,
-      "telegraphMs": 600
+      "telegraphMs": 600,
+      "range": 340,
+      "projectileRadius": 4
     },
     "threat": 5,
-    "silhouette": 16
+    "silhouette": 16,
+    "movement": "marauder",
+    "spawnOrder": 1
   },
   {
     "id": "voidling",
@@ -279,9 +342,13 @@
       "intervalMs": 1900,
       "projectileSpeed": 250,
       "projectileDamage": 15,
-      "telegraphMs": 650
+      "telegraphMs": 650,
+      "range": 540,
+      "projectileRadius": 5
     },
     "threat": 6,
-    "silhouette": 17
+    "silhouette": 17,
+    "movement": "voidling",
+    "spawnOrder": 0
   }
 ]

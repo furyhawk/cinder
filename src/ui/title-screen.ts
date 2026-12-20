@@ -1,5 +1,7 @@
 import type { GamepadInput } from './gamepad';
-import type { Difficulty } from '../sim/world';
+import { DIFFICULTY_OPTIONS, type Difficulty } from '../sim/world';
+
+export { DIFFICULTY_OPTIONS };
 
 export type GameScreenPhase = 'title' | 'playing';
 
@@ -8,8 +10,6 @@ export interface TitleScreenState {
   /** Difficulty used the next time a run is started from the title screen. */
   difficulty: Difficulty;
 }
-
-export const DIFFICULTY_OPTIONS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 export const DIFFICULTY_LABELS: Readonly<Record<Difficulty, string>> = {
   easy: 'EASY',

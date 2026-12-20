@@ -1,4 +1,4 @@
-import type { SimEvent } from '../sim/world';
+import type { SimEvent } from '../sim/events';
 import type { Particle } from './particles';
 import {
   ENEMY_COLORS,
@@ -59,7 +59,7 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
         x,
         y,
         NEON.amber,
-        6 + Math.min(8, Number(event.data?.count ?? 1)),
+        6 + Math.min(8, event.data.count),
         105,
         240,
         event.tick,
@@ -68,7 +68,7 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
       return createParticleBurst(
         x,
         y,
-        ENEMY_COLORS[String(event.data?.kind ?? '')] ?? NEON.pinkBright,
+        ENEMY_COLORS[event.data.kind] ?? NEON.pinkBright,
         5,
         85,
         220,
@@ -78,7 +78,7 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
       return createParticleBurst(
         x,
         y,
-        ENEMY_COLORS[String(event.data?.kind ?? '')] ?? NEON.red,
+        ENEMY_COLORS[event.data.kind] ?? NEON.red,
         14,
         150,
         480,
@@ -98,7 +98,7 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
       return createParticleBurst(
         x,
         y,
-        POWER_UP_COLORS[String(event.data?.powerUp ?? '')] ?? NEON.white,
+        POWER_UP_COLORS[event.data.powerUp] ?? NEON.white,
         10,
         110,
         360,
@@ -108,7 +108,7 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
       return createParticleBurst(
         x,
         y,
-        POWER_UP_COLORS[String(event.data?.powerUp ?? '')] ?? NEON.white,
+        POWER_UP_COLORS[event.data.powerUp] ?? NEON.white,
         18,
         175,
         460,
@@ -123,7 +123,7 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
     case 'stage_clear':
       return createParticleBurst(x || 640, y || 360, NEON.amber, 42, 260, 900, event.tick);
     case 'arena_mutate':
-      return event.data?.phase === 'mutated'
+      return event.data.phase === 'mutated'
         ? createParticleBurst(x || 640, y || 360, withAlpha(NEON.amber, 0.92), 16, 130, 550, event.tick)
         : [];
     default:
@@ -148,7 +148,7 @@ export function cameraTraumaForSimEvent(event: SimEvent): number {
     case 'stage_clear':
       return 0.7;
     case 'boss_warning':
-      return event.data?.phase === 'warning' ? 0.3 : 0.5;
+      return event.data.phase === 'warning' ? 0.3 : 0.5;
     default:
       return 0;
   }

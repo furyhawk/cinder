@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { soundForSimEvent } from '../../src/audio/event-map';
-import type { SimEvent } from '../../src/sim/world';
+import type { SimEvent } from '../../src/sim/events';
 
-function event(type: SimEvent['type'], data?: SimEvent['data']): SimEvent {
-  return { type, tick: 1, data };
+function event(type: SimEvent['type'], data?: unknown): SimEvent {
+  return (data === undefined ? { type, tick: 1 } : { type, tick: 1, data }) as SimEvent;
 }
 
 describe('audio event mapping', () => {
@@ -40,7 +40,5 @@ describe('audio event mapping', () => {
     expect(soundForSimEvent(event('arena_mutate', { phase: 'blocked' }))).toBeNull();
     expect(soundForSimEvent(event('run_ended', { outcome: 'victory' }))).toBe('victory');
     expect(soundForSimEvent(event('run_ended', { outcome: 'defeat' }))).toBe('defeat');
-    expect(soundForSimEvent(event('upgrade_offered'))).toBe('card_offer');
-    expect(soundForSimEvent(event('card_offered'))).toBe('card_offer');
   });
 });

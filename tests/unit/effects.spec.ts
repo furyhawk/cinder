@@ -3,16 +3,16 @@ import {
   cameraTraumaForSimEvent,
   particlesForSimEvent,
 } from '../../src/render/effects';
-import type { SimEvent } from '../../src/sim/world';
+import type { SimEvent } from '../../src/sim/events';
 
 function event(
   type: SimEvent['type'],
   tick = 1,
   x = 100,
   y = 200,
-  data?: SimEvent['data'],
+  data?: unknown,
 ): SimEvent {
-  return { type, tick, x, y, data };
+  return (data === undefined ? { type, tick, x, y } : { type, tick, x, y, data }) as SimEvent;
 }
 
 describe('event-driven visual effects', () => {

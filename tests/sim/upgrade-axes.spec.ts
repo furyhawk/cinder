@@ -37,7 +37,6 @@ describe('fixed-axis progression', () => {
 
     expect(world.state.axisLevels.speed).toBe(1);
     expect(world.state.xp).toBe(0);
-    expect(world.state.pendingUpgrades).toHaveLength(0);
     expect(world.state.tick).toBe(initialTick + 1);
   });
 
@@ -113,7 +112,7 @@ describe('fixed-axis progression', () => {
   });
 });
 
-describe('upgrade and deck guards', () => {
+describe('upgrade guards', () => {
   it('ignores unknown axis ids without throwing or spending XP', () => {
     const world = createWorld('axis-invalid', 'normal');
     world.state.xp = 100;
@@ -127,19 +126,5 @@ describe('upgrade and deck guards', () => {
       blaster: 0,
       surge: 0,
     });
-  });
-
-  it('applies a deck bonus at most once per run', () => {
-    const world = createWorld('deck-idempotent', 'normal');
-    const initialMaxHp = world.state.player.maxHp;
-
-    world.setDeck('bulwark');
-    world.setDeck('bulwark');
-    expect(world.state.player.maxHp).toBe(initialMaxHp + 20);
-
-    world.restart();
-    expect(world.state.player.maxHp).toBe(initialMaxHp);
-    world.setDeck('bulwark');
-    expect(world.state.player.maxHp).toBe(initialMaxHp + 20);
   });
 });

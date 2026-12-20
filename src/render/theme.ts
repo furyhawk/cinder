@@ -65,6 +65,15 @@ export const PROJECTILE_COLORS = {
   boss: NEON.pinkBright,
 } as const;
 
+export function applyThemeVariables(style: CSSStyleDeclaration): void {
+  style.setProperty('--cinder-void', NEON.void);
+  style.setProperty('--cinder-phosphor', NEON.phosphor);
+  style.setProperty('--cinder-cyan', NEON.cyan);
+  style.setProperty('--cinder-purple', NEON.purple);
+  style.setProperty('--cinder-pink', NEON.pink);
+  style.setProperty('--cinder-amber', NEON.amber);
+}
+
 export function withAlpha(hexColor: string, alpha: number): string {
   const clampedAlpha = Math.max(0, Math.min(1, alpha));
   const value = hexColor.replace('#', '');

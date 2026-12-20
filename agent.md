@@ -86,22 +86,53 @@ default (`CINDER_PORT` overrides the host port).
 
 ## Repository Map
 
-- `src/main.ts` - Canvas setup, UI, input, title screen, game loop, HUD, and
-  presentation wiring.
-- `src/sim/world.ts` - authoritative world state, fixed-step simulation, combat,
-  progression, enemy spawning, and world APIs.
-- `src/sim/systems/` - director, chain, collision, and damage systems.
-- `src/sim/entities/` - enemy movement behavior.
+- `src/main.ts` - thin composition root: canvas setup, `GameApp`, input binding,
+  and the animation frame loop.
+- `src/app/game-app.ts` - session controller: game loop, run lifecycle,
+  telemetry/profile wiring, and render-scene assembly.
+- `src/app/game-input.ts` - keyboard, pointer, and gamepad translation into
+  queued intents and `InputFrame`s.
+- `src/app/game-state.ts` - runtime state types and factory.
+- `src/app/feedback.ts` - pure `feedbackForSimEvent` presentation catalog.
+- `src/app/run-session.ts` - pure upgrade-affordability, onboarding-trigger, and
+  run-finalization helpers.
+- `src/app/input-bindings.ts` - DOM event listener wiring for the input
+  controller.
+- `src/profile/index.ts` - profile model, versioned migration/quarantine, and
+  storage.
+- `src/onboarding.ts` - first-run coaching hint definitions and selection.
+- `src/sim/world.ts` - authoritative world state and world factory; fixed-step
+  orchestration delegates to extracted phase systems.
+- `src/sim/contracts.ts` - shared difficulty, upgrade, power-up, and enemy
+  strategy contracts.
+- `src/sim/events.ts` - discriminated `SimEvent` union.
+- `src/sim/enemy-types.ts` - shared enemy archetype lists and `EnemyType`.
+- `src/sim/enemy-archetypes.ts` - validated enemy registry (stats, movement,
+  attack, on-death, spawn order, render id).
+- `src/sim/tick.ts` - shared tick-rate constants and tick-to-ms conversion.
+- `src/sim/math.ts` - deterministic geometry helpers.
+- `src/sim/systems/` - director, chain, collision, damage, and extracted world
+  phases (player, progress, projectile, enemy, pickup, wave-break).
+- `src/sim/entities/` - enemy movement behavior strategies.
 - `src/sim/arena/` - arena geometry, layout data, mutation, and safety checks.
 - `src/sim/boss.ts` - data-driven boss runtime.
 - `src/sim/loop.ts` - fixed-step accumulator.
-- `src/render/` - render-adjacent pure helpers such as camera and telegraphs.
+- `src/render/` - frame renderer, draw modules, layout, enemy silhouette
+  lookup, and render-adjacent helpers.
 - `src/audio/` - synthesized sound effects, music, and sim-event mapping.
-- `src/ui/` - pointer hitboxes, title-screen state, and gamepad mapping.
+- `src/ui/` - pointer hitboxes, title-screen state, layout, run summary, and
+  gamepad mapping.
+- `src/storage.ts` - safe browser storage adapter shared by profile and
+  telemetry.
+- `src/format.ts` - shared run-time formatting.
 - `src/telemetry/` - NDJSON telemetry and run IDs.
-- `src/data/` - tuning and content JSON.
-- `tests/unit/` - pure helpers and UI mapping tests.
-- `tests/sim/` - deterministic simulation and content-contract tests.
+- `src/data/` - tuning and content JSON, compiled typed content
+  (`content.ts`), content types (`types.ts`), and content-contract validators
+  under `src/data/validate/`.
+- `tests/unit/` - pure helpers, architecture guardrails, and UI mapping tests.
+- `tests/sim/` - deterministic simulation, replay fixtures, and content-contract
+  tests.
+- `tests/browser/` - production bundle smoke tests.
 - `tests/e2e/` - feel and integration invariants.
 - `tools/` - replay, soak, balance, performance, and reporting scripts.
 

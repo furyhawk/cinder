@@ -4,6 +4,7 @@ interface CinderDebug {
   runtime: {
     paused: boolean;
     screen: { phase: 'title' | 'playing'; difficulty: 'easy' | 'normal' | 'hard' };
+    hint: { id: string; remainingMs: number } | null;
   };
   world: {
     applyUpgrade(axis: 'shields' | 'speed' | 'missiles' | 'blaster' | 'surge'): void;
@@ -261,5 +262,82 @@ test('difficulty selection applies to a new run and survives returning to the ti
   expect(await page.evaluate(() => window.__cinderDebug?.world.state.tick)).toBeLessThan(10);
   expect(await page.evaluate(() => window.__cinderDebug?.world.state.score)).toBe(0);
   expect(await page.evaluate(() => window.__cinderDebug?.world.state.difficulty)).toBe('hard');
+  expect(errors).toEqual([]);
+});
+
+test('profile settings and dismissed coaching persist across reloads', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+
+  await page.goto('/?debug');
+  await expect
+    .poll(() => page.evaluate(() => Boolean(window.__cinderDebug)))
+    .toBe(true);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => Boolean(window.__cinderDebug)))
+    .toBe(true);
+
+  await page.keyboard.press('2');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.runtime.hint?.id ?? null))
+    .toBe('controls');
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem('cinder.profile.v1')?.includes('"controls"') ?? false),
+    )
+    .toBe(true);
+
+  await page.keyboard.press('n');
+  await page.keyboard.press('m');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('cinder.profile.v1');
+        if (!raw) return false;
+        const profile = JSON.parse(raw) as {
+          settings: { muted: boolean; reducedMotion: boolean };
+        };
+        return profile.settings.muted && profile.settings.reducedMotion;
+      }),
+    )
+    .toBe(true);
+
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('cinder.profile.v1');
+        if (!raw) return false;
+        const profile = JSON.parse(raw) as {
+          lastDifficulty: string;
+          seenHints: string[];
+          settings: { muted: boolean; reducedMotion: boolean };
+        };
+        return (
+          profile.lastDifficulty === 'normal' &&
+          profile.settings.muted &&
+          profile.settings.reducedMotion &&
+          profile.seenHints.includes('controls')
+        );
+      }),
+    )
+    .toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.runtime.screen.difficulty))
+    .toBe('normal');
+
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.runtime.screen.phase))
+    .toBe('playing');
+  await expect
+    .poll(() => page.evaluate(() => window.__cinderDebug?.runtime.hint?.id ?? null))
+    .toBeNull();
   expect(errors).toEqual([]);
 });
