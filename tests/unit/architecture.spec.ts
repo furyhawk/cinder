@@ -18,7 +18,7 @@ function listSourceFiles(dir: string): string[] {
   return files;
 }
 
-function runtimeImports(filePath: string): string[] {
+function moduleImports(filePath: string): string[] {
   const source = ts.createSourceFile(
     filePath,
     readFileSync(filePath, 'utf8'),
@@ -30,16 +30,6 @@ function runtimeImports(filePath: string): string[] {
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
       continue;
     }
-    const clause = statement.importClause;
-    if (clause?.isTypeOnly) continue;
-    const named = clause?.namedBindings;
-    const onlyTypeNamed =
-      named !== undefined &&
-      ts.isNamedImports(named) &&
-      named.elements.length > 0 &&
-      named.elements.every((element) => element.isTypeOnly) &&
-      clause?.name === undefined;
-    if (onlyTypeNamed) continue;
     const specifier = statement.moduleSpecifier.text;
     if (!specifier.startsWith('.')) continue;
     const base = resolve(dirname(filePath), specifier);
@@ -77,10 +67,10 @@ function findCycles(graph: Map<string, string[]>): string[][] {
 }
 
 describe('architecture guardrails', () => {
-  it('keeps the runtime import graph acyclic', () => {
+  it('keeps the module import graph acyclic', () => {
     const files = listSourceFiles(SRC_ROOT);
     const graph = new Map<string, string[]>(
-      files.map((file) => [file, runtimeImports(file)]),
+      files.map((file) => [file, moduleImports(file)]),
     );
     const cycles = findCycles(graph).map((cycle) =>
       cycle.map((file) => relative(SRC_ROOT, file)).join(' -> '),
@@ -93,7 +83,7 @@ describe('architecture guardrails', () => {
     const simFiles = listSourceFiles(join(SRC_ROOT, 'sim'));
     const violations: string[] = [];
     for (const file of simFiles) {
-      for (const imported of runtimeImports(file)) {
+      for (const imported of moduleImports(file)) {
         const relativePath = relative(join(SRC_ROOT, 'sim'), imported);
         if (forbidden.some((directory) => relativePath.startsWith(`..${directory}`))) {
           violations.push(`${relative(SRC_ROOT, file)} -> ${relative(SRC_ROOT, imported)}`);

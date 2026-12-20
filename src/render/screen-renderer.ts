@@ -1,4 +1,4 @@
-import { DIFFICULTY_OPTIONS } from '../sim/world';
+import { DIFFICULTY_OPTIONS } from '../sim/contracts';
 import { ticksToMs } from '../sim/tick';
 import { DIFFICULTY_DETAILS, DIFFICULTY_LABELS } from '../ui/title-screen';
 import { formatRunTime } from '../ui/run-summary';
@@ -236,8 +236,8 @@ export function drawStatus(scene: RenderScene): void {
 export function drawPauseOverlay(scene: RenderScene): void {
   const { context, world, runtime: state, canvas, audioMuted } = scene;
   const p = world.state.player;
-  const stage = world.state.stage ?? 1;
-  const wave = world.state.stageWave ?? 1;
+  const stage = world.state.stage;
+  const wave = world.state.stageWave;
 
   context.save();
   context.fillStyle = withAlpha(NEON.void, 0.76);

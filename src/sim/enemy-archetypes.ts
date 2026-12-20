@@ -65,7 +65,7 @@ function buildArchetypes(): Record<EnemyType, EnemyArchetype> {
             pattern: assertAttackPattern(fire.pattern),
             range: fire.range,
             intervalMs: fire.intervalMs,
-            cooldownMs: 1000 / (1000 / fire.intervalMs),
+            cooldownMs: fire.intervalMs,
             projectileSpeed: fire.projectileSpeed,
             projectileDamage: fire.projectileDamage,
             projectileRadius: fire.projectileRadius,

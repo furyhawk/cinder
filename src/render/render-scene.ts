@@ -1,5 +1,5 @@
 import type { GameState } from '../app/game-state';
-import type { World } from '../sim/world';
+import type { World } from '../sim/state';
 import type { RunSummary } from '../ui/run-summary';
 
 export interface RenderRecap {

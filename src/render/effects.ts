@@ -126,8 +126,18 @@ export function particlesForSimEvent(event: SimEvent): Particle[] {
       return event.data.phase === 'mutated'
         ? createParticleBurst(x || 640, y || 360, withAlpha(NEON.amber, 0.92), 16, 130, 550, event.tick)
         : [];
-    default:
+    case 'boss_phase':
+    case 'boss_pattern':
+    case 'boss_module_exposed':
+    case 'stage_transition':
+    case 'wave_break':
+    case 'mini_wave':
+    case 'run_ended':
       return [];
+    default: {
+      const exhaustive: never = event;
+      return exhaustive;
+    }
   }
 }
 
@@ -149,7 +159,25 @@ export function cameraTraumaForSimEvent(event: SimEvent): number {
       return 0.7;
     case 'boss_warning':
       return event.data.phase === 'warning' ? 0.3 : 0.5;
-    default:
+    case 'player_fire':
+    case 'missile_fire':
+    case 'enemy_hit':
+    case 'graze':
+    case 'surge_used':
+    case 'pickup':
+    case 'powerup_dropped':
+    case 'boss_phase':
+    case 'boss_pattern':
+    case 'boss_module_exposed':
+    case 'stage_transition':
+    case 'wave_break':
+    case 'mini_wave':
+    case 'arena_mutate':
+    case 'run_ended':
       return 0;
+    default: {
+      const exhaustive: never = event;
+      return exhaustive;
+    }
   }
 }

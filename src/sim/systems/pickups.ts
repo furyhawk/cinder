@@ -2,7 +2,7 @@ import type { Point } from '../arena/geometry';
 import type { PowerUpType } from '../contracts';
 import type { SimEvent } from '../events';
 import { distanceSquared, normalize } from '../math';
-import type { WorldState } from '../world';
+import type { WorldState } from '../state';
 
 export interface PickupPhaseDeps {
   tickMs: number;

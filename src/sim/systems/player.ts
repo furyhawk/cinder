@@ -2,7 +2,7 @@ import type { Point } from '../arena/geometry';
 import type { SimEvent } from '../events';
 import { clamp, distanceSquared, distanceSquaredToSegment, normalize } from '../math';
 import { onKill } from './chain';
-import type { InputFrame, PlayerState, ProjectileState, WorldState } from '../world';
+import type { InputFrame, PlayerState, ProjectileState, WorldState } from '../state';
 
 export interface PlayerPhaseDeps {
   tickMs: number;

@@ -1,5 +1,5 @@
 import type { EnemyRenderId } from '../sim/contracts';
-import type { EnemyState } from '../sim/world';
+import type { EnemyState } from '../sim/state';
 import { NEON, withAlpha } from './theme';
 
 export type EnemySilhouetteDraw = (

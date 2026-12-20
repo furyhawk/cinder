@@ -57,7 +57,9 @@ export function soundForSimEvent(event: SimEvent): SoundEffect | null {
     }
     case 'run_ended':
       return event.data.outcome === 'victory' ? 'victory' : 'defeat';
-    default:
-      return null;
+    default: {
+      const exhaustive: never = event;
+      return exhaustive;
+    }
   }
 }

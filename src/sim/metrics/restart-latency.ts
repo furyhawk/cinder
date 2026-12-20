@@ -1,4 +1,5 @@
-import { createInputFrame, createWorld, type Difficulty } from '../world';
+import { createInputFrame, createWorld } from '../world';
+import type { Difficulty } from '../contracts';
 
 export interface RestartLatencyResult {
   iterations: number;

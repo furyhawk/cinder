@@ -5,7 +5,7 @@ import { ENEMY_ARCHETYPES } from '../enemy-archetypes';
 import type { SimEvent } from '../events';
 import { distanceSquared } from '../math';
 import { onKill } from './chain';
-import type { EnemyState, WorldState } from '../world';
+import type { EnemyState, WorldState } from '../state';
 
 export interface ProjectilePhaseDeps {
   tickMs: number;

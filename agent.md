@@ -101,8 +101,10 @@ default (`CINDER_PORT` overrides the host port).
 - `src/profile/index.ts` - profile model, versioned migration/quarantine, and
   storage.
 - `src/onboarding.ts` - first-run coaching hint definitions and selection.
-- `src/sim/world.ts` - authoritative world state and world factory; fixed-step
-  orchestration delegates to extracted phase systems.
+- `src/sim/world.ts` - authoritative world factory and fixed-step orchestration;
+  phase logic delegates to extracted systems.
+- `src/sim/state.ts` - canonical `WorldState`, entity state, input, and world
+  interface contracts shared by the simulation phases.
 - `src/sim/contracts.ts` - shared difficulty, upgrade, power-up, and enemy
   strategy contracts.
 - `src/sim/events.ts` - discriminated `SimEvent` union.

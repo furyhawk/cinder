@@ -1,5 +1,5 @@
 import type { SimEvent } from '../events';
-import type { WorldState } from '../world';
+import type { WorldState } from '../state';
 
 export interface WaveBreakPhaseDeps {
   miniWaveBreakDurationMs: number;
@@ -19,9 +19,9 @@ if (
   state.boss === null &&
   state.bossWarningMs <= 0 &&
   state.waveBreakMs === null &&
-  (state.miniWaveBreakMs ?? null) === null &&
-  (state.stageTransitionMs ?? 0) <= 0 &&
-  !(state.stageAwaitingFirstWave ?? false) &&
+  state.miniWaveBreakMs === null &&
+  state.stageTransitionMs <= 0 &&
+  !state.stageAwaitingFirstWave &&
   state.wave > 1
 ) {
   if (deps.hasPendingMiniWaves(state)) {
@@ -33,16 +33,16 @@ if (
       tick: state.tick,
       data: {
         phase: 'break_started',
-        wave: state.activeWave ?? state.wave,
-        miniWave: state.miniWave ?? 0,
-        nextMiniWave: (state.miniWave ?? 0) + 1,
-        total: state.miniWaveTotal ?? 0,
+        wave: state.activeWave,
+        miniWave: state.miniWave,
+        nextMiniWave: state.miniWave + 1,
+        total: state.miniWaveTotal,
         durationMs: deps.miniWaveBreakDurationMs,
       },
     });
   } else {
     const breakDuration =
-      deps.waveBreakOverrideMs ?? deps.authoredWaveRestAfterMs(state.activeWave ?? state.wave);
+      deps.waveBreakOverrideMs ?? deps.authoredWaveRestAfterMs(state.activeWave);
     state.waveBreakMs = breakDuration;
     state.waveBreakTotalMs = breakDuration;
     state.waveTimer = 0;

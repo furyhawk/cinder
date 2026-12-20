@@ -1,5 +1,5 @@
 import type { GamepadInput } from './gamepad';
-import { DIFFICULTY_OPTIONS, type Difficulty } from '../sim/world';
+import { DIFFICULTY_OPTIONS, type Difficulty } from '../sim/contracts';
 
 export { DIFFICULTY_OPTIONS };
 

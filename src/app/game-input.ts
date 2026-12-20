@@ -1,5 +1,7 @@
 import type { AudioEngine } from '../audio/sfx';
-import { createInputFrame, DIFFICULTY_OPTIONS, UPGRADE_AXES, type Difficulty, type World } from '../sim/world';
+import { createInputFrame } from '../sim/world';
+import { DIFFICULTY_OPTIONS, UPGRADE_AXES, type Difficulty } from '../sim/contracts';
+import type { World } from '../sim/state';
 import {
   aimVectorFromPlayerToPointer,
   canvasPointFromClient,

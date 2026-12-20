@@ -1,4 +1,5 @@
-import { createWorld, type InputFrame, type World } from './world';
+import { createWorld } from './world';
+import type { InputFrame, World } from './state';
 
 export interface ReplayRecord {
   seed: string;

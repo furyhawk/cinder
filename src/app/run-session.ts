@@ -1,4 +1,6 @@
-import { UPGRADE_AXES, upgradeAxisCost, type SimEvent, type WorldState } from '../sim/world';
+import { UPGRADE_AXES, upgradeAxisCost } from '../sim/world';
+import type { SimEvent } from '../sim/events';
+import type { WorldState } from '../sim/state';
 import type { OnboardingTrigger } from '../onboarding';
 import { recordRun, type CinderProfile, type RunRecordResult } from '../profile';
 import { createRunSummary, type RunSummary } from '../ui/run-summary';

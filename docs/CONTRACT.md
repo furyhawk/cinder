@@ -10,8 +10,7 @@
 - Shield charges absorb one hit before HP; near-miss enemy fire grants graze
   XP and a Surge-cooldown refund once per projectile while vulnerable.
 - Easy, normal, and hard difficulty tiers sourced from `src/data/difficulty.json`.
-- The card/deck offer system is shelved; `setDeck` remains only as a guarded
-  compatibility hook.
+- The card/deck offer system is shelved and its state/API have been removed.
 - Input-driven fixed-step simulation with replay hashing and soak tooling.
 - Local-only telemetry with per-run record retention and a browser storage sink.
 - Local-only profile persistence (`cinder.profile.v1`) for per-difficulty

@@ -3,7 +3,7 @@ import type { EnemyType } from '../enemy-types';
 import type { SimEvent } from '../events';
 import type { EnemyStepInput, EnemyStepOutput } from '../entities/enemy';
 import type { EnemyAttackSpec, EnemyArchetype } from '../enemy-archetypes';
-import type { EnemyState, WorldState } from '../world';
+import type { EnemyState, WorldState } from '../state';
 
 export interface EnemyPhaseDeps {
   tickMs: number;

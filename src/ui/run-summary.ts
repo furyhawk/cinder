@@ -1,5 +1,6 @@
-import type { Difficulty, UpgradeAxis, WorldState } from '../sim/world';
-import { STAGE_COUNT } from '../sim/world';
+import { STAGE_COUNT } from '../data/content';
+import type { Difficulty, UpgradeAxis } from '../sim/contracts';
+import type { WorldState } from '../sim/state';
 import { ticksToMs } from '../sim/tick';
 import { formatRunTime } from '../format';
 
@@ -29,13 +30,13 @@ export function createRunSummary(worldState: WorldState, bestChain: number): Run
   return {
     outcome: worldState.status === 'won' ? 'victory' : 'defeat',
     difficulty: worldState.difficulty,
-    stage: Math.max(1, Math.min(STAGE_COUNT, worldState.stage ?? 1)),
+    stage: Math.max(1, Math.min(STAGE_COUNT, worldState.stage)),
     stageCount: STAGE_COUNT,
-    bossesDefeated: Math.max(0, worldState.bossesDefeated ?? 0),
+    bossesDefeated: Math.max(0, worldState.bossesDefeated),
     score: Math.max(0, worldState.score),
     kills: Math.max(0, worldState.killCount),
     bestChain: Math.max(0, Math.floor(bestChain)),
-    grazes: Math.max(0, worldState.grazeCount ?? 0),
+    grazes: Math.max(0, worldState.grazeCount),
     timeMs: ticksToMs(worldState.tick),
     axisLevels: { ...worldState.axisLevels },
   };

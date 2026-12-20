@@ -1,5 +1,5 @@
 import type { SimEvent } from '../sim/events';
-import type { WorldState } from '../sim/world';
+import type { WorldState } from '../sim/state';
 import { ticksToMs } from '../sim/tick';
 import { writeStorage } from '../storage';
 
@@ -54,7 +54,7 @@ export class TelemetrySession {
     this.emit('run_start', {
       difficulty: world.difficulty,
       seed: world.seed,
-      stage: world.stage ?? 1,
+      stage: world.stage,
     });
   }
 
@@ -62,9 +62,9 @@ export class TelemetrySession {
     this.emit('run_end', {
       outcome,
       durationMs: ticksToMs(world.tick),
-      bossKills: world.bossesDefeated ?? (outcome === 'victory' ? 1 : 0),
-      stage: world.stage ?? 1,
-      grazes: world.grazeCount ?? 0,
+      bossKills: world.bossesDefeated,
+      stage: world.stage,
+      grazes: world.grazeCount,
     });
   }
 
@@ -75,70 +75,87 @@ export class TelemetrySession {
   }
 
   emitSimEvents(world: WorldState, events: SimEvent[]): void {
+    const waveId = `wave_${String(world.activeWave).padStart(2, '0')}`;
     for (const event of events) {
-      if (event.type === 'player_hit') {
-        // A player_hit event is emitted for every damage instance. Only record
-        // a death record when the post-hit HP confirms the hit was lethal.
-        const hpAtHit = Number(event.data?.hp ?? world.player.hp);
-        if (Number.isFinite(hpAtHit) && hpAtHit <= 0) {
-          const kind = (event.data?.source as CauseKind | undefined) ?? 'projectile';
-          this.emit('player_death', {
-            waveId: `wave_${String(world.activeWave ?? world.wave).padStart(2, '0')}`,
-            causeEntity: String(event.data?.kind ?? 'unknown'),
-            causeKind: kind,
-            hpAtDeath: hpAtHit,
-            surgesAvailable: world.player.surgeCooldown <= 0 ? 1 : 0,
-          });
+      switch (event.type) {
+        case 'player_hit': {
+          // A player_hit event is emitted for every damage instance. Only record
+          // a death record when the post-hit HP confirms the hit was lethal.
+          if (Number.isFinite(event.data.hp) && event.data.hp <= 0) {
+            this.emit('player_death', {
+              waveId,
+              causeEntity: event.data.kind,
+              causeKind: event.data.source,
+              hpAtDeath: event.data.hp,
+              surgesAvailable: world.player.surgeCooldown <= 0 ? 1 : 0,
+            });
+          }
+          break;
         }
-      }
-
-      if (event.type === 'wave_break') {
-        this.emit('wave_break', {
-          phase: String(event.data?.phase ?? 'started'),
-          durationMs: Number(event.data?.durationMs ?? 0),
-          nextWave: Number(event.data?.nextWave ?? world.wave),
-        });
-      }
-
-      if (event.type === 'boss_warning') {
-        this.emit('boss_warning', {
-          phase: String(event.data?.phase ?? 'warning'),
-          durationMs: Number(event.data?.durationMs ?? 0),
-          generation: Number(event.data?.generation ?? 1),
-          bossId: String(event.data?.bossId ?? 'warden'),
-          stage: Number(event.data?.stage ?? world.stage ?? 1),
-        });
-      }
-
-      if (event.type === 'stage_clear') {
-        this.emit('stage_clear', {
-          stage: Number(event.data?.stage ?? world.stage ?? 1),
-          bossId: String(event.data?.bossId ?? 'unknown'),
-          bossesDefeated: Number(event.data?.bossesDefeated ?? 0),
-        });
-      }
-
-      if (event.type === 'stage_transition') {
-        this.emit('stage_transition', {
-          phase: String(event.data?.phase ?? 'started'),
-          stage: Number(event.data?.stage ?? world.stage ?? 1),
-          durationMs: Number(event.data?.durationMs ?? 0),
-        });
-      }
-
-      if (event.type === 'boss_phase') {
-        this.emit('boss_phase', {
-          phase: Number(event.data?.phase ?? 1),
-          hpFraction: Number(event.data?.hpFraction ?? 1),
-          attemptIndex: 1,
-        });
-      }
-
-      if (event.type === 'powerup_collected') {
-        this.emit('powerup_collected', {
-          powerUp: String(event.data?.powerUp ?? 'unknown'),
-          waveId: `wave_${String(world.activeWave ?? world.wave).padStart(2, '0')}`,
-        });
+        case 'wave_break':
+          this.emit('wave_break', {
+            phase: event.data.phase,
+            durationMs: event.data.durationMs,
+            nextWave: event.data.nextWave,
+          });
+          break;
+        case 'boss_warning':
+          this.emit('boss_warning', {
+            phase: event.data.phase,
+            durationMs: event.data.durationMs ?? 0,
+            generation: event.data.generation,
+            bossId: event.data.bossId,
+            stage: event.data.stage,
+          });
+          break;
+        case 'stage_clear':
+          this.emit('stage_clear', {
+            stage: event.data.stage,
+            bossId: event.data.bossId,
+            bossesDefeated: event.data.bossesDefeated,
+          });
+          break;
+        case 'stage_transition':
+          this.emit('stage_transition', {
+            phase: event.data.phase,
+            stage: event.data.stage,
+            durationMs: event.data.durationMs ?? 0,
+          });
+          break;
+        case 'boss_phase':
+          this.emit('boss_phase', {
+            phase: event.data.phase,
+            hpFraction: event.data.hpFraction,
+            attemptIndex: 1,
+          });
+          break;
+        case 'powerup_collected':
+          this.emit('powerup_collected', {
+            powerUp: event.data.powerUp,
+            waveId,
+          });
+          break;
+        case 'player_fire':
+        case 'missile_fire':
+        case 'enemy_hit':
+        case 'enemy_died':
+        case 'shield_absorbed':
+        case 'graze':
+        case 'surge_used':
+        case 'pickup':
+        case 'boss_pattern':
+        case 'boss_hit':
+        case 'boss_module_exposed':
+        case 'boss_module_destroyed':
+        case 'mini_wave':
+        case 'arena_mutate':
+        case 'run_ended':
+        case 'powerup_dropped':
+          break;
+        default: {
+          const exhaustive: never = event;
+          return exhaustive;
+        }
       }
     }
   }

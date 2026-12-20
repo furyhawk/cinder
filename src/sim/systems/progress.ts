@@ -2,9 +2,9 @@ import type { ArenaLayout, Point } from '../arena/geometry';
 import { stepArenaMutation } from '../arena/mutate';
 import { isMutationSafe } from '../arena/validate';
 import { stepBossRuntime, type BossRuntimeState, type BossSpec } from '../boss';
-import type { Difficulty, StageDefinition } from '../world';
+import type { Difficulty } from '../contracts';
 import type { SimEvent } from '../events';
-import type { ProjectileState, WorldState } from '../world';
+import type { ProjectileState, StageDefinition, WorldState } from '../state';
 
 export interface ProgressPhaseDeps {
   tickMs: number;
@@ -75,9 +75,9 @@ if (state.bossWarningMs > 0) {
       data: {
         phase: 'spawned',
         generation: state.boss?.generation ?? 1,
-        bossId: state.boss?.specId ?? deps.stageDefinitionFor(state.stage ?? 1).bossId,
-        bossName: state.boss?.displayName ?? deps.stageDefinitionFor(state.stage ?? 1).bossName,
-        stage: state.stage ?? 1,
+        bossId: state.boss?.specId ?? deps.stageDefinitionFor(state.stage).bossId,
+        bossName: state.boss?.displayName ?? deps.stageDefinitionFor(state.stage).bossName,
+        stage: state.stage,
       },
     });
   }
@@ -88,8 +88,8 @@ if (state.bossWarningMs > 0) {
   state.enemies.length === 0 &&
   state.boss === null &&
   state.waveBreakMs === null &&
-  (state.miniWaveBreakMs ?? null) === null &&
-  (state.stageTransitionMs ?? 0) <= 0 &&
+  state.miniWaveBreakMs === null &&
+  state.stageTransitionMs <= 0 &&
   (waveBreakFinished || state.waveTimer > spawnEveryMs * 1.4)
 ) {
   if (deps.hasPendingMiniWaves(state)) {
@@ -97,11 +97,11 @@ if (state.bossWarningMs > 0) {
     // queued mini-wave even if its pause was cleared manually.
     deps.spawnNextMiniWave(state, arenaPolygon, events);
   } else {
-    const stage = state.stage ?? 1;
+    const stage = state.stage;
     const definition = deps.stageDefinitionFor(stage);
     const stageFirstWave = deps.firstWaveForStage(stage);
     const nextStageWave = state.wave - stageFirstWave + 1;
-    const forcedBossReady = (state.stageWave ?? 0) > definition.waveCount;
+    const forcedBossReady = state.stageWave > definition.waveCount;
     if (nextStageWave > definition.waveCount || forcedBossReady) {
       deps.beginBossWarning(state, deps.bossWarningDurationMs, events);
       state.waveTimer = 0;

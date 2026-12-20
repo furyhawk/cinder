@@ -11,7 +11,7 @@ import { NEON, withAlpha } from './theme';
 
 export function drawWaveBreakHud(scene: RenderScene): void {
   const { context, world, canvas } = scene;
-  const miniBreakMs = world.state.miniWaveBreakMs ?? null;
+  const miniBreakMs = world.state.miniWaveBreakMs;
   const breakMs = world.state.waveBreakMs;
   const isMiniBreak = miniBreakMs !== null && miniBreakMs > 0;
   if (!isMiniBreak && (breakMs === null || breakMs <= 0)) return;
@@ -19,15 +19,15 @@ export function drawWaveBreakHud(scene: RenderScene): void {
   const remainingMs = isMiniBreak ? miniBreakMs : breakMs!;
   const totalMs = Math.max(
     1,
-    isMiniBreak ? world.state.miniWaveBreakTotalMs ?? 1 : world.state.waveBreakTotalMs,
+    isMiniBreak ? world.state.miniWaveBreakTotalMs : world.state.waveBreakTotalMs,
   );
   const progress = Math.max(0, Math.min(1, 1 - remainingMs / totalMs));
   const width = 340;
   const x = (canvas.width - width) / 2;
   const y = 104;
-  const activeWave = world.state.activeWave ?? world.state.wave;
-  const miniWave = world.state.miniWave ?? 0;
-  const miniWaveTotal = world.state.miniWaveTotal ?? 0;
+  const activeWave = world.state.activeWave;
+  const miniWave = world.state.miniWave;
+  const miniWaveTotal = world.state.miniWaveTotal;
 
   context.save();
   context.fillStyle = withAlpha(NEON.phosphor, 0.9);
@@ -56,13 +56,13 @@ export function drawWaveBreakHud(scene: RenderScene): void {
 
 export function drawStageTransitionHud(scene: RenderScene): void {
   const { context, world, canvas } = scene;
-  const remainingMs = world.state.stageTransitionMs ?? 0;
+  const remainingMs = world.state.stageTransitionMs;
   if (remainingMs <= 0) return;
 
-  const totalMs = Math.max(1, world.state.stageTransitionTotalMs ?? remainingMs);
+  const totalMs = Math.max(1, world.state.stageTransitionTotalMs);
   const progress = Math.max(0, Math.min(1, 1 - remainingMs / totalMs));
-  const stage = world.state.stage ?? 1;
-  const stageName = world.state.stageName ?? stageDefinitionFor(stage).name;
+  const stage = world.state.stage;
+  const stageName = world.state.stageName;
   const width = 430;
   const x = (canvas.width - width) / 2;
   const y = 166;
@@ -114,7 +114,7 @@ export function drawBossWarningHud(scene: RenderScene): void {
   context.lineWidth = 2;
   context.strokeRect(x, y, width, 72);
 
-  const stageDefinition = stageDefinitionFor(world.state.stage ?? 1);
+  const stageDefinition = stageDefinitionFor(world.state.stage);
   const incomingBossName = stageDefinition.bossName;
   context.globalAlpha = pulse;
   context.fillStyle = NEON.pinkBright;
@@ -228,11 +228,11 @@ export function drawHud(scene: RenderScene): void {
   context.font = 'bold 13px monospace';
   context.textAlign = 'right';
   context.fillStyle = NEON.amber;
-  const stage = world.state.stage ?? 1;
-  const stageWave = world.state.stageWave ?? 1;
-  const stageWaveTotal = world.state.stageWaveTotal ?? 5;
-  const miniWave = world.state.miniWave ?? 0;
-  const miniWaveTotal = world.state.miniWaveTotal ?? 0;
+  const stage = world.state.stage;
+  const stageWave = world.state.stageWave;
+  const stageWaveTotal = world.state.stageWaveTotal;
+  const miniWave = world.state.miniWave;
+  const miniWaveTotal = world.state.miniWaveTotal;
   const waveLabel =
     miniWaveTotal > 1 && miniWave > 0
       ? `STAGE ${stage} · W${stageWave}/${stageWaveTotal} · ${miniWave}/${miniWaveTotal}`

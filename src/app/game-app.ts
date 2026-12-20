@@ -3,15 +3,11 @@ import { BUILD_INFO } from '../build-info';
 import { createGameInputState, createGameState, type GameInputState, type GameState } from './game-state';
 import { GameInputController } from './game-input';
 import { feedbackForSimEvent } from './feedback';
+import type { SimEvent } from '../sim/events';
 import { finalizeRun, onboardingTriggersForStep } from './run-session';
-import {
-  createWorld,
-  UPGRADE_AXES,
-  upgradeAxisCost,
-  type Difficulty,
-  type UpgradeAxis,
-  type World,
-} from '../sim/world';
+import { createWorld, UPGRADE_AXES, upgradeAxisCost } from '../sim/world';
+import type { Difficulty, UpgradeAxis } from '../sim/contracts';
+import type { World } from '../sim/state';
 import { createFixedStepLoopState, updateFixedStepLoop } from '../sim/loop';
 import { ticksToMs } from '../sim/tick';
 import { addTrauma, createCameraState, stepCamera } from '../render/camera';
@@ -86,7 +82,7 @@ export class GameApp {
     this.state = createGameState(this.profile, {
       showFps: options.debugMode,
       particleBudget: TUNING.particleBudget,
-      initialWave: this.world.state.activeWave ?? 0,
+      initialWave: this.world.state.activeWave,
     });
     this.input = createGameInputState();
     this.inputController = new GameInputController(this);
@@ -128,7 +124,7 @@ export class GameApp {
     this.state.gamepadSurgeQueued = false;
     this.state.queuedUpgrades.length = 0;
     this.state.queuedRestart = false;
-    this.state.lastActiveWave = this.world.state.activeWave ?? 0;
+    this.state.lastActiveWave = this.world.state.activeWave;
     this.state.bestChain = 0;
     this.state.endedAtMs = 0;
     this.state.hitStopMs = 0;
@@ -227,7 +223,7 @@ export class GameApp {
         this.world.state.tick,
         this.world.state.boss?.active ?? false,
         true,
-        this.world.state.activeWave ?? this.world.state.wave,
+        this.world.state.activeWave,
       );
       this.render();
       return;
@@ -256,7 +252,7 @@ export class GameApp {
       this.world.state.tick,
       this.world.state.boss?.active ?? false,
       this.world.state.status !== 'playing',
-      this.world.state.activeWave ?? this.world.state.wave,
+      this.world.state.activeWave,
     );
 
     if (this.state.hitStopMs > 0) {
@@ -300,7 +296,7 @@ export class GameApp {
           this.triggerOnboardingHint(trigger);
         }
 
-        const activeWave = this.world.state.activeWave ?? 0;
+        const activeWave = this.world.state.activeWave;
         if (activeWave !== this.state.lastActiveWave) {
           if (activeWave > 0) {
             this.telemetry.emit('wave_start', {
@@ -313,9 +309,12 @@ export class GameApp {
           this.state.lastActiveWave = activeWave;
         }
 
-        const runEnded = events.find((event) => event.type === 'run_ended');
+        const runEnded = events.find(
+          (event): event is Extract<SimEvent, { type: 'run_ended' }> =>
+            event.type === 'run_ended',
+        );
         if (runEnded && this.state.runRecord === null) {
-          const outcome = (runEnded.data?.outcome as 'victory' | 'defeat' | undefined) ?? 'defeat';
+          const outcome = runEnded.data.outcome;
           this.telemetry.emitRunEnd(this.world.state, outcome);
           this.telemetry.flush();
           this.state.endedAtMs = performance.now();
