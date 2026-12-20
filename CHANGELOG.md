@@ -2,6 +2,21 @@
 
 All notable changes to Cinder are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed directional enemy silhouettes (drone, runner, charger, turret, and
+  lancer) that received the simulation tick as their rotation argument and
+  therefore spun wildly instead of facing the player.
+
+### Changed
+
+- Every mini-wave now includes an additional swarm of common enemies (drones,
+  runners, orbiters, chargers, and weavers) on top of the threat-budget group.
+  The swarm grows with wave depth, is scaled by difficulty, and is driven by a
+  new `common` flag in the enemy data.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

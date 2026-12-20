@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { STAGES } from '../../src/data/content';
-import { ENEMY_ARCHETYPES, ENEMY_ARCHETYPE_LIST, ENEMY_SPAWN_ORDER } from '../../src/sim/enemy-archetypes';
+import {
+  COMMON_ENEMY_TYPES,
+  ENEMY_ARCHETYPES,
+  ENEMY_ARCHETYPE_LIST,
+  ENEMY_SPAWN_ORDER,
+} from '../../src/sim/enemy-archetypes';
 import { CRUCIBLE_ENEMY_TYPES } from '../../src/sim/enemy-types';
 import { ENEMY_SILHOUETTES } from '../../src/render/enemy-silhouettes';
 
@@ -45,5 +50,10 @@ describe('enemy archetype registry', () => {
     expect(new Set(orders).size).toBe(orders.length);
     expect(ENEMY_SPAWN_ORDER[0]).toBe('voidling');
     expect(ENEMY_SPAWN_ORDER[ENEMY_SPAWN_ORDER.length - 1]).toBe('drone');
+  });
+
+  it('marks common fodder archetypes for swarm spawning', () => {
+    expect(COMMON_ENEMY_TYPES).toEqual(['drone', 'runner', 'orbiter', 'charger', 'weaver']);
+    expect(COMMON_ENEMY_TYPES.every((type) => ENEMY_ARCHETYPES[type].common)).toBe(true);
   });
 });

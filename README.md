@@ -138,13 +138,15 @@ Standard-mapping gamepads are supported.
 Pick a difficulty on the title screen, then press `Enter`, click, or press
 controller `A`/`Start` to begin.
 
-1. **Survive the waves.** Each main wave is split into three mini-waves.
-   Enemies spawn at warned points inside the arena; a pulsing ring and `!`
-   marker show each spawn point before the enemy becomes active. Clear the
-   current mini-wave to trigger the next group after a short beat. Clearing the
-   final mini-wave starts a breathing break with a countdown before the next
-   main wave arrives (4.5 seconds on the opening wave, tapering deeper in the
-   run).
+1. **Survive the waves.** Each main wave is split into three mini-waves, and
+   each mini-wave includes a swarm of common enemies (drones, runners,
+   orbiters, chargers, and weavers) that grows larger in deeper waves and on
+   higher difficulties. Enemies spawn at warned points inside the arena; a
+   pulsing ring and `!` marker show each spawn point before the enemy becomes
+   active. Clear the current mini-wave to trigger the next group after a short
+   beat. Clearing the final mini-wave starts a breathing break with a countdown
+   before the next main wave arrives (4.5 seconds on the opening wave, tapering
+   deeper in the run).
 2. **Collect green XP pickups.** Defeated enemies drop XP tokens. Use them at
    any time to level one of five fixed axes: Speed, Shields, Missiles, Blaster,
    or Surge. Selecting an axis and pressing controller `A` levels it
@@ -218,15 +220,20 @@ controller `A`/`Start` to begin.
 
 ## Enemy roster
 
-- **Drone** — basic chaser.
-- **Runner** — fast, fragile chaser.
-- **Orbiter** — circles the player at range.
-- **Charger** — accelerates into close-range contact attacks.
+Common enemies (marked in the data as swarm fodder) also form the extra swarm
+pack added to every mini-wave.
+
+- **Drone** — basic chaser and common swarm fodder.
+- **Runner** — fast, fragile chaser and common swarm fodder.
+- **Orbiter** — circles the player at range and common swarm fodder.
+- **Charger** — accelerates into close-range contact attacks and common swarm
+  fodder.
 - **Turret** — stationary single-shot ranged enemy.
 - **Spinner** — drifting ring-burst enemy.
 - **Splitter** — splits into drones when destroyed.
 - **Lancer** — fast, precise ranged enemy.
-- **Weaver** — fast zig-zagging melee enemy that is hard to track.
+- **Weaver** — fast zig-zagging melee enemy that is hard to track and common
+  swarm fodder.
 - **Bomber** — armoured enemy that fires a radial eight-shot burst when close.
 - **Sentinel** — stage-two mid-range enemy that advances deliberately and
   fires an aimed three-shot spread.

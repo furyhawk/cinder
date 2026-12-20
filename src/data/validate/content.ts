@@ -117,6 +117,18 @@ function readNumber(
   return 0;
 }
 
+function readBoolean(
+  record: Record<string, unknown>,
+  key: string,
+  path: string,
+  errors: string[],
+): boolean {
+  const value = record[key];
+  if (typeof value === 'boolean') return value;
+  errors.push(`${path}.${key} must be a boolean.`);
+  return false;
+}
+
 function readOptionalNumber(
   record: Record<string, unknown>,
   key: string,
@@ -227,6 +239,7 @@ function parseEnemies(value: unknown, errors: string[]): EnemyData[] {
       speed: readNumber(record, 'speed', path, errors, 0),
       contactDamage: readNumber(record, 'contactDamage', path, errors, 0),
       behaviour: readString(record, 'behaviour', path, errors),
+      common: readBoolean(record, 'common', path, errors),
       movement,
       fire: parseEnemyFire(record.fire, `${path}.fire`, errors),
       onDeath: parseEnemyOnDeath(record.onDeath, `${path}.onDeath`, errors),

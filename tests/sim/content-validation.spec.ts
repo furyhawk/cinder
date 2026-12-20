@@ -81,9 +81,11 @@ describe('authored content compilation', () => {
   it('rejects invalid enemy stats and duplicate enemy ids', () => {
     const errors = errorsFor((bundle) => {
       bundle.enemies[0].hp = -5;
+      bundle.enemies[0].common = 'yes';
       bundle.enemies.push({ ...bundle.enemies[1] });
     });
     expect(errors).toContain('enemies[0].hp must be a finite number >= 0.');
+    expect(errors).toContain('enemies[0].common must be a boolean.');
     expect(errors).toContain('Duplicate enemy id "runner".');
   });
 

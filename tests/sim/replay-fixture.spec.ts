@@ -9,8 +9,8 @@ import { recordReplay } from '../../src/sim/replay';
  * accidental drift should fail here first.
  */
 const FIXTURE_DIGESTS: Readonly<Record<string, string>> = {
-  'fixture-a': 'a0a6d8560529231ef3176023a218e4f1c4b8725e23c382634fdba1306254722c',
-  'fixture-b': '6d37744f73bc23501653cd8c732fa4ac012816e2dab3406b3172c7b14d9f932c',
+  'fixture-a': 'c23db5dbd1aee28403bcca2aeffd3f1e8221b6f8b71fb8c197e8a3bb0303571f',
+  'fixture-b': '973d9e3c38aeb48b0e85b7554be02d5e6c82ab126dd0a15bdd360fb4304751c4',
 };
 
 describe('replay hash fixtures', () => {

@@ -36,6 +36,7 @@ export interface EnemyArchetype {
   onDeath: EnemyOnDeathSpec | null;
   spawnOrder: number;
   render: EnemyRenderId;
+  common: boolean;
 }
 
 function assertMovement(value: string): EnemyMovementId {
@@ -83,6 +84,7 @@ function buildArchetypes(): Record<EnemyType, EnemyArchetype> {
         : null,
       spawnOrder: enemy.spawnOrder,
       render: enemy.id,
+      common: enemy.common,
     };
   }
   return archetypes;
@@ -97,3 +99,8 @@ export const ENEMY_ARCHETYPE_LIST: readonly EnemyArchetype[] = Object.values(ENE
 export const ENEMY_SPAWN_ORDER: readonly EnemyType[] = [...ENEMY_ARCHETYPE_LIST]
   .sort((a, b) => a.spawnOrder - b.spawnOrder)
   .map((archetype) => archetype.id);
+
+/** Low-tier common enemies used to build swarm groups. */
+export const COMMON_ENEMY_TYPES: readonly EnemyType[] = ENEMY_ARCHETYPE_LIST.filter(
+  (archetype) => archetype.common,
+).map((archetype) => archetype.id);

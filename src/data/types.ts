@@ -44,6 +44,8 @@ export interface EnemyData {
   speed: number;
   contactDamage: number;
   behaviour: string;
+  /** Low-tier fodder eligible for swarm spawns. */
+  common: boolean;
   movement: string;
   fire?: EnemyFireData;
   onDeath?: EnemyOnDeathData;

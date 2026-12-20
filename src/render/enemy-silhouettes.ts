@@ -10,7 +10,7 @@ export type EnemySilhouetteDraw = (
 ) => void;
 
 export const ENEMY_SILHOUETTES: Record<EnemyRenderId, EnemySilhouetteDraw> = {
-  drone: (context, enemy, toPlayerAngle) => {
+  drone: (context, enemy, _tick, toPlayerAngle) => {
     context.save();
     context.translate(enemy.x, enemy.y);
     context.rotate(toPlayerAngle);
@@ -28,7 +28,7 @@ export const ENEMY_SILHOUETTES: Record<EnemyRenderId, EnemySilhouetteDraw> = {
     context.fill();
     context.restore();
   },
-  runner: (context, enemy, toPlayerAngle) => {
+  runner: (context, enemy, _tick, toPlayerAngle) => {
     context.save();
     context.translate(enemy.x, enemy.y);
     context.rotate(toPlayerAngle);
@@ -64,7 +64,7 @@ export const ENEMY_SILHOUETTES: Record<EnemyRenderId, EnemySilhouetteDraw> = {
     );
     context.fill();
   },
-  charger: (context, enemy, toPlayerAngle) => {
+  charger: (context, enemy, _tick, toPlayerAngle) => {
     context.save();
     context.translate(enemy.x, enemy.y);
     context.rotate(toPlayerAngle);
@@ -80,7 +80,7 @@ export const ENEMY_SILHOUETTES: Record<EnemyRenderId, EnemySilhouetteDraw> = {
     context.stroke();
     context.restore();
   },
-  turret: (context, enemy, toPlayerAngle) => {
+  turret: (context, enemy, _tick, toPlayerAngle) => {
     context.save();
     context.translate(enemy.x, enemy.y);
     context.rotate(toPlayerAngle);
@@ -152,7 +152,7 @@ export const ENEMY_SILHOUETTES: Record<EnemyRenderId, EnemySilhouetteDraw> = {
     context.stroke();
     context.restore();
   },
-  lancer: (context, enemy, toPlayerAngle) => {
+  lancer: (context, enemy, _tick, toPlayerAngle) => {
     context.save();
     context.translate(enemy.x, enemy.y);
     context.rotate(toPlayerAngle);

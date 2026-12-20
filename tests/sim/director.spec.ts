@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COMMON_ENEMY_TYPES } from '../../src/sim/enemy-archetypes';
 import { planWaveSpawns } from '../../src/sim/systems/director';
 
 describe('spawn director', () => {
@@ -16,6 +17,30 @@ describe('spawn director', () => {
 
     const spent = plan.reduce((sum, entry) => sum + entry.threat, 0);
     expect(spent).toBeLessThanOrEqual(budget);
+  });
+
+  it('adds a spread common-enemy swarm on top of the threat budget', () => {
+    const points = Array.from({ length: 12 }, (_, index) => ({
+      x: 160 + (index % 4) * 300,
+      y: 140 + Math.floor(index / 4) * 200,
+    }));
+    const player = { x: 640, y: 360 };
+    const budgetPlan = planWaveSpawns(6, points, player, 2, COMMON_ENEMY_TYPES);
+    const swarmPlan = planWaveSpawns(6, points, player, 2, COMMON_ENEMY_TYPES, {
+      count: 5,
+      types: COMMON_ENEMY_TYPES,
+    });
+
+    expect(swarmPlan).toHaveLength(budgetPlan.length + 5);
+    const swarmEntries = swarmPlan.slice(budgetPlan.length);
+    expect(swarmEntries.every((entry) => COMMON_ENEMY_TYPES.includes(entry.type))).toBe(true);
+    expect(swarmEntries.every((entry) => entry.threat === 0)).toBe(true);
+    expect(new Set(swarmPlan.map((entry) => `${entry.point.x},${entry.point.y}`)).size).toBe(
+      swarmPlan.length,
+    );
+    expect(
+      swarmPlan.reduce((sum, entry) => sum + entry.threat, 0),
+    ).toBeLessThanOrEqual(6);
   });
 
   it('never spawns within 120px of the player and sets telegraph delay', () => {

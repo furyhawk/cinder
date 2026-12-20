@@ -38,17 +38,17 @@ describe('player projectile range', () => {
 });
 
 describe('wave progression after early kills', () => {
-  it('spawns the next wave after the first two enemies are killed', () => {
+  it('spawns the next wave after the current wave is cleared', () => {
     const world = createWorld('wave-progression', 'normal', { waveBreakMs: 120 });
     world.state.player.hp = 1_000_000;
     world.state.player.maxHp = 1_000_000;
 
     let sawNextWaveEnemies = false;
-    for (let tick = 0; tick < 600; tick += 1) {
+    for (let tick = 0; tick < 900; tick += 1) {
       const target = world.state.enemies[0];
       const aimX = target ? target.x - world.state.player.x : 1;
       const aimY = target ? target.y - world.state.player.y : 0;
-      world.step(createInputFrame(tick, { aimX, aimY, fire: true }));
+      world.step(createInputFrame(tick, { aimX, aimY, fire: true, surge: tick % 40 === 0 }));
       if (
         world.state.killCount >= 2 &&
         world.state.wave >= 3 &&

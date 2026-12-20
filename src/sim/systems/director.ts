@@ -13,6 +13,11 @@ export interface SpawnPlanEntry {
   threat: number;
 }
 
+export interface SwarmSpawnOptions {
+  count: number;
+  types: readonly EnemyType[];
+}
+
 export { ENEMY_SPAWN_ORDER };
 
 export const ENEMY_THREAT_COST: Record<EnemyType, number> = {
@@ -78,12 +83,28 @@ function selectSpreadPoint(
   return best;
 }
 
+function takeSpawnPoint(
+  available: SpawnPoint[],
+  usablePoints: SpawnPoint[],
+  player: SpawnPoint,
+  selected: SpawnPoint[],
+): SpawnPoint {
+  if (available.length === 0) {
+    available.push(...usablePoints);
+  }
+  const point = selectSpreadPoint(available, player, selected);
+  available.splice(available.indexOf(point), 1);
+  selected.push(point);
+  return point;
+}
+
 export function planWaveSpawns(
   threatBudget: number,
   points: SpawnPoint[],
   player: SpawnPoint,
   minimumSpawnsOrAllowedTypes: number | readonly EnemyType[] = 1,
   allowedTypes: readonly EnemyType[] = ENEMY_SPAWN_ORDER,
+  swarm?: SwarmSpawnOptions,
 ): SpawnPlanEntry[] {
   const validPoints = nearestValid(points, player);
   const usablePoints = validPoints.length > 0 ? validPoints : points;
@@ -114,13 +135,7 @@ export function planWaveSpawns(
       spawnOrder.find((type) => ENEMY_THREAT_COST[type] <= remaining);
     if (!nextType) break;
 
-    if (available.length === 0) {
-      available.push(...usablePoints);
-    }
-    const point = selectSpreadPoint(available, player, selected);
-    available.splice(available.indexOf(point), 1);
-    selected.push(point);
-
+    const point = takeSpawnPoint(available, usablePoints, player, selected);
     result.push({
       type: nextType,
       delayMs: 600,
@@ -128,6 +143,22 @@ export function planWaveSpawns(
       threat: ENEMY_THREAT_COST[nextType],
     });
     remaining -= ENEMY_THREAT_COST[nextType];
+  }
+
+  if (swarm) {
+    // Swarm fodder rides on top of the threat budget so waves stay readable
+    // while fielding a much larger pack of common enemies.
+    const swarmCount = Math.max(0, Math.floor(swarm.count));
+    const swarmTypes = swarm.types.filter((type) => allowed.has(type));
+    for (let index = 0; index < swarmCount && swarmTypes.length > 0; index += 1) {
+      const type = swarmTypes[index % swarmTypes.length];
+      result.push({
+        type,
+        delayMs: 600,
+        point: takeSpawnPoint(available, usablePoints, player, selected),
+        threat: 0,
+      });
+    }
   }
 
   return result;

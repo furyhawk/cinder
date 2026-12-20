@@ -20,7 +20,11 @@ import {
   polygonCentroid,
 } from './arena/validate';
 import { stepEnemyBehaviour } from './entities/enemy';
-import { ENEMY_ARCHETYPES, type EnemyAttackSpec } from './enemy-archetypes';
+import {
+  COMMON_ENEMY_TYPES,
+  ENEMY_ARCHETYPES,
+  type EnemyAttackSpec,
+} from './enemy-archetypes';
 import { planWaveSpawns } from './systems/director';
 import { stepProjectilePhase, type ProjectilePhaseDeps } from './systems/projectiles';
 import { stepEnemyPhase, type EnemyPhaseDeps } from './systems/enemies';
@@ -467,6 +471,25 @@ export function waveThreatBudgetForDifficulty(
   return waveThreatBudget(waveNumber, difficulty);
 }
 
+/** Base number of common swarm enemies added to each mini-wave. */
+export const MINI_WAVE_SWARM_BASE = 3;
+/** Upper bound for the common swarm pack added to a mini-wave. */
+export const MINI_WAVE_SWARM_MAX = 8;
+
+/**
+ * Common-enemy swarm count per mini-wave. Early waves field a small pack and
+ * later waves grow into a denser swarm, scaled by the difficulty budget.
+ */
+export function swarmSizeForMiniWave(
+  waveNumber: number,
+  difficulty: Difficulty = 'normal',
+): number {
+  const growth = Math.floor(Math.max(0, waveNumber - 1) / 2);
+  const base = Math.min(MINI_WAVE_SWARM_MAX, MINI_WAVE_SWARM_BASE + growth);
+  const multiplier = Math.max(0.1, DIFFICULTY_MODIFIERS[difficulty].enemySpawnBudgetMul);
+  return Math.max(1, Math.round(base * multiplier));
+}
+
 /** Delay between wave-start checks; scales directly with the spawn budget. */
 export function enemySpawnIntervalMsFor(
   waveNumber: number,
@@ -522,6 +545,10 @@ function spawnMiniWave(
     { x: state.player.x, y: state.player.y },
     minimumSpawns,
     enemyTypes,
+    {
+      count: swarmSizeForMiniWave(waveNumber, state.difficulty),
+      types: COMMON_ENEMY_TYPES,
+    },
   );
 
   for (const entry of plan) {
