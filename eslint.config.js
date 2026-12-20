@@ -9,7 +9,15 @@ const tsRecommended = tseslint.configs['flat/recommended'].map((config) => ({
 
 export default [
   {
-    ignores: ['dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**', '.vite/**'],
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      'playwright-report/**',
+      'test-results/**',
+      '.vite/**',
+      '.agents/**',
+      '.claude/**',
+    ],
   },
   js.configs.recommended,
   ...tsRecommended,

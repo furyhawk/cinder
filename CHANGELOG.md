@@ -2,6 +2,27 @@
 
 All notable changes to Cinder are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Added a local profile (`cinder.profile.v1` in browser storage) that records
+  per-difficulty best score, furthest stage, and fastest victory; the last
+  selected difficulty; reduced-motion and sound settings; and seen coaching
+  hints.
+- Added best-run lines to the title screen and a `NEW RECORD` marker plus the
+  profile best line on the victory/defeat recap.
+- Added one-time, non-pausing first-run coaching tips covering controls, axis
+  leveling, Surge invulnerability/cooldown refunds, graze rewards, shield
+  absorption, and arena shifts.
+
+### Changed
+
+- Reduced-motion and sound toggles now persist across reloads, and the title
+  screen restores the last selected difficulty.
+- Added `AudioEngine.setMuted` so a saved mute preference can be applied without
+  toggling audio state.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added

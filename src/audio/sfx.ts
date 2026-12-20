@@ -94,8 +94,9 @@ export class AudioEngine {
     return true;
   }
 
-  toggleMuted(): boolean {
-    this.mutedState = !this.mutedState;
+  setMuted(muted: boolean): void {
+    if (this.mutedState === muted) return;
+    this.mutedState = muted;
     if (this.master && this.context) {
       this.master.gain.setValueAtTime(
         this.mutedState ? 0 : this.volume,
@@ -103,6 +104,10 @@ export class AudioEngine {
       );
     }
     if (!this.mutedState) this.unlock();
+  }
+
+  toggleMuted(): boolean {
+    this.setMuted(!this.mutedState);
     return this.mutedState;
   }
 

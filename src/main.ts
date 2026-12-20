@@ -43,6 +43,24 @@ import {
   startGameFromTitle,
 } from './ui/title-screen';
 import { createRunSummary, formatRunTime } from './ui/run-summary';
+import {
+  hintForTrigger,
+  hintTextFor,
+  onboardingHintById,
+  type OnboardingHintId,
+  type OnboardingTrigger,
+} from './ui/onboarding';
+import {
+  formatBestLine,
+  loadProfile,
+  markHintSeen,
+  recordRun,
+  saveProfile,
+  setLastDifficulty,
+  setProfileSettings,
+  type CinderProfile,
+  type RunRecordResult,
+} from './ui/profile';
 import { AudioEngine } from './audio/sfx';
 import { soundForSimEvent } from './audio/event-map';
 import { MUSIC_BPM } from './audio/music';
@@ -88,6 +106,8 @@ rootStyle.setProperty('--cinder-amber', NEON.amber);
 let world = createWorld('cinder', 'normal');
 let telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
 const audio = new AudioEngine();
+let profile: CinderProfile = loadProfile();
+audio.setMuted(profile.settings.muted);
 
 const pressed = {
   w: false,
@@ -103,7 +123,7 @@ const mouse = {
 };
 
 const state = {
-  screen: createTitleScreenState(),
+  screen: createTitleScreenState(profile.lastDifficulty ?? 'normal'),
   loop: createFixedStepLoopState(),
   paused: false,
   queuedSurge: false,
@@ -115,7 +135,7 @@ const state = {
   bestChain: 0,
   endedAtMs: 0,
   hitStopMs: 0,
-  camera: createCameraState(),
+  camera: { ...createCameraState(), reducedMotion: profile.settings.reducedMotion },
   particles: new ParticlePool(TUNING.particleBudget),
   damageFlashMs: 0,
   powerUpFlashMs: 0,
@@ -123,6 +143,9 @@ const state = {
   grazeFlashMs: 0,
   showFps: debugMode,
   upgradeSelection: 0,
+  hint: null as { id: OnboardingHintId; remainingMs: number } | null,
+  queuedHints: [] as OnboardingHintId[],
+  runRecord: null as RunRecordResult | null,
 };
 
 type CinderDebugBridge = {
@@ -1589,12 +1612,51 @@ function drawScreenEffects() {
 
 }
 
+function drawOnboardingHint() {
+  const hint = state.hint;
+  if (!hint) return;
+  if (state.screen.phase !== 'playing' || state.paused || world.state.status !== 'playing') return;
+  const definition = onboardingHintById(hint.id);
+  if (!definition) return;
+
+  const text = hintTextFor(hint.id, state.gamepad.connected);
+  if (text.length === 0) return;
+  const width = Math.max(360, Math.min(960, text.length * 8 + 104));
+  const x = (canvas.width - width) / 2;
+  const y = 604;
+  const fade = Math.min(1, Math.max(0, hint.remainingMs / 400));
+
+  context.save();
+  context.globalAlpha = fade;
+  context.fillStyle = withAlpha(NEON.phosphor, 0.94);
+  context.fillRect(x, y, width, 34);
+  context.strokeStyle = withAlpha(NEON.amber, 0.72);
+  context.lineWidth = 1;
+  context.strokeRect(x + 0.5, y + 0.5, width - 1, 33);
+  context.textAlign = 'left';
+  context.textBaseline = 'middle';
+  context.fillStyle = NEON.amber;
+  context.font = 'bold 10px monospace';
+  context.fillText('TIP', x + 16, y + 18);
+  context.fillStyle = NEON.text;
+  context.font = 'bold 13px monospace';
+  context.fillText(text, x + 56, y + 18);
+  context.restore();
+  context.textAlign = 'left';
+  context.textBaseline = 'alphabetic';
+}
+
 function drawStatus() {
   const summary = createRunSummary(world.state, state.bestChain);
   if (!summary) return;
   const won = summary.outcome === 'victory';
   const accent = won ? NEON.cyanBright : NEON.pinkBright;
   const accentBase = won ? NEON.cyan : NEON.pink;
+  const best = profile.bests[summary.difficulty];
+  const record = state.runRecord;
+  const newRecord =
+    record !== null &&
+    (record.newBestScore || record.newBestStage || record.newFastestVictory);
 
   context.save();
   context.fillStyle = withAlpha(NEON.void, 0.74);
@@ -1674,12 +1736,20 @@ function drawStatus() {
   context.lineTo(954, 407);
   context.stroke();
 
+  context.fillStyle = newRecord ? NEON.amberBright : NEON.textMuted;
+  context.font = 'bold 11px monospace';
+  context.fillText(
+    `${newRecord ? 'NEW RECORD · ' : ''}${DIFFICULTY_LABELS[summary.difficulty]} · ${formatBestLine(best)}`,
+    640,
+    430,
+  );
+
   context.fillStyle = NEON.text;
   context.font = 'bold 15px monospace';
-  context.fillText('R / START  RETRY THE SHIFT', 640, 449);
+  context.fillText('R / START  RETRY THE SHIFT', 640, 458);
   context.fillStyle = NEON.textMuted;
   context.font = '13px monospace';
-  context.fillText('ENTER / CLICK  RETURN TO TITLE', 640, 480);
+  context.fillText('ENTER / CLICK  RETURN TO TITLE', 640, 486);
   context.fillStyle = NEON.textDim;
   context.font = '10px monospace';
   context.fillText('CHOOSE A NEW DIFFICULTY ON THE TITLE SCREEN', 640, 516);
@@ -1906,30 +1976,36 @@ function drawTitleScreen() {
   context.fillText(
     `${DIFFICULTY_LABELS[selectedDifficulty]}  ·  ${DIFFICULTY_DETAILS[selectedDifficulty]}`,
     canvas.width / 2,
-    634,
+    630,
   );
+  const selectedBest = profile.bests[selectedDifficulty];
+  context.fillStyle = selectedBest.runs > 0 ? NEON.amberBright : NEON.textDim;
+  context.font = 'bold 11px monospace';
+  context.fillText(formatBestLine(selectedBest), canvas.width / 2, 650);
   context.fillStyle = NEON.textDim;
   context.font = '11px monospace';
   context.fillText(
     'P PAUSE  ·  F FULLSCREEN  ·  M REDUCED MOTION  ·  N SOUND',
     canvas.width / 2,
-    656,
+    670,
   );
 
   context.fillStyle = NEON.textDim;
   context.font = '12px monospace';
-  context.fillText(formatBuildLabel(), canvas.width / 2, 688);
+  context.fillText(formatBuildLabel(), canvas.width / 2, 692);
   context.textAlign = 'left';
 }
 
 function startGame(): void {
   if (!startGameFromTitle(state.screen)) return;
 
+  updateProfile(setLastDifficulty(profile, state.screen.difficulty));
   world = createWorld('cinder', state.screen.difficulty);
   publishDebugBridge();
   resetTransientRunState();
   telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
   telemetry.emitRunStart(world.state);
+  triggerOnboardingHint('run_start');
 }
 
 /** Resets frame/presentation state without changing the player's settings. */
@@ -1952,6 +2028,9 @@ function resetTransientRunState(): void {
   state.shieldFlashMs = 0;
   state.grazeFlashMs = 0;
   state.upgradeSelection = 0;
+  state.hint = null;
+  state.queuedHints.length = 0;
+  state.runRecord = null;
   mouse.down = false;
   pressed.w = false;
   pressed.a = false;
@@ -1995,6 +2074,7 @@ function render() {
   drawWaveBreakHud();
   drawStageTransitionHud();
   drawBossWarningHud();
+  drawOnboardingHint();
   drawStatus();
   drawScreenEffects();
   if (state.paused) drawPauseOverlay();
@@ -2070,6 +2150,7 @@ function runGameLoop(timestamp: number) {
   state.powerUpFlashMs = Math.max(0, state.powerUpFlashMs - loopResult.stepDtMs);
   state.shieldFlashMs = Math.max(0, state.shieldFlashMs - loopResult.stepDtMs);
   state.grazeFlashMs = Math.max(0, state.grazeFlashMs - loopResult.stepDtMs);
+  stepOnboardingHint(loopResult.steps * (1000 / TUNING.tickRateHz));
 
   handleGamepadUi(previousGamepad, currentGamepad);
   state.gamepad = currentGamepad;
@@ -2133,6 +2214,14 @@ function runGameLoop(timestamp: number) {
         state.hitStopMs = Math.max(state.hitStopMs, 45);
       }
 
+      if (events.some((event) => event.type === 'surge_used')) triggerOnboardingHint('surge_used');
+      if (events.some((event) => event.type === 'graze')) triggerOnboardingHint('graze');
+      if (events.some((event) => event.type === 'arena_mutate')) {
+        triggerOnboardingHint('arena_mutate');
+      }
+      if (world.state.axisLevels.shields > 0) triggerOnboardingHint('shield_gained');
+      if (canAffordAnyUpgrade()) triggerOnboardingHint('upgrade_available');
+
       const activeWave = world.state.activeWave ?? 0;
       if (activeWave !== state.lastActiveWave) {
         if (activeWave > 0) {
@@ -2147,17 +2236,69 @@ function runGameLoop(timestamp: number) {
       }
 
       const runEnded = events.find((event) => event.type === 'run_ended');
-      if (runEnded) {
+      if (runEnded && state.runRecord === null) {
         const outcome = (runEnded.data?.outcome as 'victory' | 'defeat' | undefined) ?? 'defeat';
         telemetry.emitRunEnd(world.state, outcome);
         telemetry.flush();
         state.endedAtMs = performance.now();
+        const summary = createRunSummary(world.state, state.bestChain);
+        if (summary) {
+          const result = recordRun(profile, summary);
+          profile = result.profile;
+          saveProfile(profile);
+          state.runRecord = result;
+        }
       }
     }
   }
 
   render();
   requestAnimationFrame(runGameLoop);
+}
+
+function updateProfile(next: CinderProfile): void {
+  if (next === profile) return;
+  profile = next;
+  saveProfile(profile);
+}
+
+function canAffordAnyUpgrade(): boolean {
+  return UPGRADE_AXES.some(
+    (axis) => world.state.xp >= upgradeAxisCost(axis, world.state.axisLevels[axis]),
+  );
+}
+
+function showOnboardingHint(id: OnboardingHintId): void {
+  const definition = onboardingHintById(id);
+  if (!definition) return;
+  state.hint = { id, remainingMs: definition.durationMs };
+}
+
+function triggerOnboardingHint(trigger: OnboardingTrigger): void {
+  if (state.screen.phase !== 'playing' || state.paused) return;
+  if (world.state.status !== 'playing') return;
+  const hint = hintForTrigger(trigger, profile.seenHints);
+  if (!hint) return;
+  updateProfile(markHintSeen(profile, hint.id));
+  if (state.hint) {
+    state.queuedHints.push(hint.id);
+  } else {
+    showOnboardingHint(hint.id);
+  }
+}
+
+function stepOnboardingHint(dtMs: number): void {
+  if (!state.hint) {
+    const nextHint = state.queuedHints.shift();
+    if (nextHint) showOnboardingHint(nextHint);
+    return;
+  }
+  state.hint.remainingMs -= dtMs;
+  if (state.hint.remainingMs <= 0) {
+    state.hint = null;
+    const nextHint = state.queuedHints.shift();
+    if (nextHint) showOnboardingHint(nextHint);
+  }
 }
 
 function requestLevelAxis(index: number): void {
@@ -2197,6 +2338,7 @@ function performRestart(): void {
   resetTransientRunState();
   telemetry = new TelemetrySession(createRunId(), BUILD_INFO.commit);
   telemetry.emitRunStart(world.state);
+  triggerOnboardingHint('run_start');
 }
 
 /** One-shot DOM/gamepad intents are consumed only inside fixed simulation steps. */
@@ -2242,6 +2384,7 @@ function returnToTitleFromRun(): void {
 function setTitleDifficulty(difficulty: Difficulty): void {
   if (state.screen.phase !== 'title' || state.screen.difficulty === difficulty) return;
   state.screen.difficulty = difficulty;
+  updateProfile(setLastDifficulty(profile, difficulty));
   audio.playEffect('menu_move');
 }
 
@@ -2353,10 +2496,12 @@ window.addEventListener('keydown', (event) => {
   }
   if (key === 'm') {
     state.camera = { ...state.camera, reducedMotion: !state.camera.reducedMotion };
+    updateProfile(setProfileSettings(profile, { reducedMotion: state.camera.reducedMotion }));
     return;
   }
   if (key === 'n') {
     audio.toggleMuted();
+    updateProfile(setProfileSettings(profile, { muted: audio.muted }));
     return;
   }
 

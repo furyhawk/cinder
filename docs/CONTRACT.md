@@ -14,6 +14,9 @@
   compatibility hook.
 - Input-driven fixed-step simulation with replay hashing and soak tooling.
 - Local-only telemetry with per-run record retention and a browser storage sink.
+- Local-only profile persistence (`cinder.profile.v1`) for per-difficulty
+  personal bests, last selected difficulty, reduced-motion/sound settings, and
+  seen first-run coaching hints.
 
 ## Non-goals
 

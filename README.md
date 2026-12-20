@@ -191,11 +191,30 @@ controller `A`/`Start` to begin.
   inputs are released while paused and the loop clock resets, so there is no
   catch-up burst on resume.
 - The pause panel also exposes fullscreen (`F`), reduced motion (`M`), and
-  sound (`N`) toggles. Fullscreen fits the 16:9 canvas to the display.
+  sound (`N`) toggles. Reduced-motion and sound preferences are saved in the
+  local profile, while fullscreen fits the 16:9 canvas to the display.
 - Victory and defeat open a run recap with score, elapsed time, kills, best
-  kill-chain count, grazes, bosses defeated, difficulty, and every axis level. Press
-  `R` / controller `Start` to retry immediately, or `Enter` / click to return
-  to the title and choose another difficulty.
+  kill-chain count, grazes, bosses defeated, difficulty, every axis level, and
+  the stored best line for that difficulty with a `NEW RECORD` marker when the
+  run improves score, stage, or victory time. Press `R` / controller `Start` to
+  retry immediately, or `Enter` / click to return to the title and choose
+  another difficulty.
+
+### Local profile and first-run coaching
+
+- Cinder keeps a small local profile in browser storage under
+  `cinder.profile.v1`: per-difficulty best score, furthest stage, and fastest
+  victory; the last selected difficulty; reduced-motion and sound settings; and
+  which coaching tips have been seen. Nothing leaves the browser, no account is
+  needed, and blocked storage falls back to in-memory defaults.
+- The title screen shows the selected difficulty's best line (for example,
+  `BEST 12,345 · STAGE 5/5 · WIN 09:32`) and restores the last difficulty you
+  selected or played.
+- The first run shows one-time, non-pausing coaching tips: controls, axis
+  leveling once XP is available, Surge invulnerability and cooldown refunds,
+  graze rewards, shield absorption, and arena shifts. A tip is queued if
+  another is active, is skipped once seen on that browser profile, and never
+  changes simulation state.
 
 ## Enemy roster
 
@@ -248,8 +267,10 @@ controller `A`/`Start` to begin.
   and exposed module(s).
 - **PAUSED** — the frozen run's stage, score, time, and kills, plus the resume
   and display controls.
-- **Run recap** — final score, time, kills, best chain, grazes, bosses, and build
-  levels after victory or defeat.
+- **TIP** — a brief one-time coaching banner that appears during the first run
+  without pausing the simulation.
+- **Run recap** — final score, time, kills, best chain, grazes, bosses, build
+  levels, and the profile best line after victory or defeat.
 
 ## Audio and effects
 
@@ -277,7 +298,7 @@ Normal is the intended shift; Hard increases enemy pressure, shortens
 telegraphs, and selects the Warden's Generation 2 variant. The selected
 difficulty applies when the next run starts; `R` restarts keep the current
 run's difficulty, and returning to the title leaves that selection in place for
-you to change. The five-stage campaign's bosses are the Warden, Forgeheart,
+you to change. The choice is remembered in the local profile across reloads. The five-stage campaign's bosses are the Warden, Forgeheart,
 Slagmaw, Obsidian Seraph, and Cinder Sovereign. Every stage adds exclusive
 enemy archetypes. Difficulty multipliers, enemy stats, stage pools, upgrades,
 wave budgets/rests, tuning constants, and boss data are consumed from
@@ -307,6 +328,9 @@ is available.
   variation as the run progresses, while the Warden fight switches to a
   distinct driving bass progression and lead phrase. It pauses when the
   simulation is paused.
+- **Best lines are missing or reset:** the local profile lives in browser
+  storage. Clearing site data, using a private window, or blocking storage
+  removes saved bests, settings, and coaching-tip progress.
 
 ## Development checks
 
